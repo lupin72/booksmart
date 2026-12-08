@@ -31,6 +31,16 @@ final class Workspace
     }
 
     /**
+     * @param  array<int, Role>  $members
+     */
+    private function guardHasOwner(array $members): void
+    {
+        if (! in_array(Role::Owner, $members, true)) {
+            throw new LastOwnerRequired;
+        }
+    }
+
+    /**
      * The Workspace every user gets when signing up, owned by that user.
      */
     public static function startPersonal(WorkspaceId $id, UserId $owner, string $ownerName): self
@@ -60,6 +70,44 @@ final class Workspace
         }
 
         $this->members[$user->value] = $role;
+    }
+
+    /**
+     * @throws MemberNotFound when the user is not a Member of this Workspace
+     * @throws LastOwnerRequired when that would leave the Workspace without an Owner
+     */
+    public function changeRole(UserId $user, Role $role): void
+    {
+        $this->roleOf($user);
+
+        $members = $this->members;
+        $members[$user->value] = $role;
+        $this->guardHasOwner($members);
+
+        $this->members = $members;
+    }
+
+    /**
+     * @throws MemberNotFound when the user is not a Member of this Workspace
+     * @throws LastOwnerRequired when that would leave the Workspace without an Owner
+     */
+    public function removeMember(UserId $user): void
+    {
+        $this->roleOf($user);
+
+        $members = $this->members;
+        unset($members[$user->value]);
+        $this->guardHasOwner($members);
+
+        $this->members = $members;
+    }
+
+    /**
+     * @throws MemberNotFound when the user is not a Member of this Workspace
+     */
+    public function roleOf(UserId $user): Role
+    {
+        return $this->members[$user->value] ?? throw new MemberNotFound;
     }
 
     public function hasMember(UserId $user): bool

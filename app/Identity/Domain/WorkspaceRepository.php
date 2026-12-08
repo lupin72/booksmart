@@ -12,6 +12,12 @@ interface WorkspaceRepository
     public function find(WorkspaceId $id): ?Workspace;
 
     /**
+     * Like find(), but locks the Workspace until the surrounding transaction
+     * ends, so concurrent membership changes cannot break its invariants.
+     */
+    public function findForUpdate(WorkspaceId $id): ?Workspace;
+
+    /**
      * Insert or update the Workspace and replace its memberships.
      */
     public function save(Workspace $workspace): void;

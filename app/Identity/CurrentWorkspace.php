@@ -2,6 +2,7 @@
 
 namespace App\Identity;
 
+use App\Identity\Domain\Role;
 use App\Identity\Domain\WorkspaceId;
 use App\Models\User;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
@@ -19,6 +20,10 @@ final class CurrentWorkspace
 {
     private ?WorkspaceId $verified = null;
 
+    private ?Role $role = null;
+
+    private ?int $verifiedFor = null;
+
     public function __construct(
         private readonly AuthFactory $auth,
         private readonly ConnectionInterface $db,
@@ -35,19 +40,41 @@ final class CurrentWorkspace
             throw new AccessDeniedHttpException('There is no current Workspace.');
         }
 
-        if ($this->verified?->value === $user->current_workspace_id) {
+        if ($this->verified?->value === $user->current_workspace_id && $this->verifiedFor === $user->id) {
             return $this->verified;
         }
 
-        $isMember = $this->db->table('workspace_members')
+        $role = $this->db->table('workspace_members')
             ->where('workspace_id', $user->current_workspace_id)
             ->where('user_id', $user->id)
-            ->exists();
+            ->value('role');
 
-        if (! $isMember) {
+        if (! is_string($role)) {
             throw new AccessDeniedHttpException('The user is not a Member of their current Workspace.');
         }
 
+        $this->role = Role::from($role);
+        $this->verifiedFor = $user->id;
+
         return $this->verified = WorkspaceId::fromString($user->current_workspace_id);
+    }
+
+    /**
+     * The user's role in the current Workspace.
+     *
+     * @throws AccessDeniedHttpException like id()
+     */
+    public function role(): Role
+    {
+        $this->id();
+
+        assert($this->role !== null);
+
+        return $this->role;
+    }
+
+    public function isOwner(): bool
+    {
+        return $this->role() === Role::Owner;
     }
 }

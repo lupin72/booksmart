@@ -2,8 +2,12 @@
 
 namespace App\Identity;
 
+use App\Identity\Domain\InvitationRepository;
 use App\Identity\Domain\WorkspaceRepository;
+use App\Identity\Infrastructure\DatabaseInvitationRepository;
 use App\Identity\Infrastructure\DatabaseWorkspaceRepository;
+use Illuminate\Routing\Events\RouteMatched;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -16,10 +20,18 @@ class IdentityServiceProvider extends ServiceProvider
      */
     public array $bindings = [
         WorkspaceRepository::class => DatabaseWorkspaceRepository::class,
+        InvitationRepository::class => DatabaseInvitationRepository::class,
     ];
 
     public function register(): void
     {
         $this->app->scoped(CurrentWorkspace::class);
+    }
+
+    public function boot(): void
+    {
+        // Scoped instances live as long as the container; start every request
+        // with a fresh membership check (long-lived workers and test runs reuse it).
+        Event::listen(RouteMatched::class, fn () => $this->app->forgetInstance(CurrentWorkspace::class));
     }
 }

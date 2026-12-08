@@ -15,4 +15,17 @@ return [
 
     'edition' => env('BOOKSMART_EDITION', 'self-hosted'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Invitations
+    |--------------------------------------------------------------------------
+    |
+    | How long an invitation link stays valid. Each link works once.
+    |
+    */
+
+    'invitations' => [
+        'expire_after_days' => (int) env('BOOKSMART_INVITATION_EXPIRE_DAYS', 7),
+    ],
+
 ];

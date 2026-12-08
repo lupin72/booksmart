@@ -24,8 +24,18 @@ final readonly class DatabaseWorkspaceRepository implements WorkspaceRepository
 
     public function find(WorkspaceId $id): ?Workspace
     {
+        return $this->load($id, lock: false);
+    }
+
+    public function findForUpdate(WorkspaceId $id): ?Workspace
+    {
+        return $this->load($id, lock: true);
+    }
+
+    private function load(WorkspaceId $id, bool $lock): ?Workspace
+    {
         /** @var object{name: string}|null $row */
-        $row = $this->db->table('workspaces')->where('id', $id->value)->first(['name']);
+        $row = $this->db->table('workspaces')->where('id', $id->value)->when($lock, fn ($query) => $query->lockForUpdate())->first(['name']);
 
         if ($row === null) {
             return null;
