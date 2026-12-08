@@ -70,7 +70,12 @@ return [
     |--------------------------------------------------------------------------
     |
     | "provider" and "model" name a provider of config/ai.php (null uses its
-    | default). "language" is the Workspace Language every Digest is written
+    | default). A self-hosted installation can set "provider" to
+    | "claude-code" to use the Instance Admin's Claude subscription, and
+    | "fallback_provider" (e.g. "anthropic") to keep going when that provider
+    | is rate limited. A Workspace's own Provider Credentials always take
+    | precedence; on the SaaS they are the only credentials used (ADR-0003)
+    | and "claude-code" is refused at boot. "language" is the Workspace Language every Digest is written
     | in until Workspaces choose their own. Content longer than
     | "max_content_characters" is cut before it is sent to the model.
     |
@@ -79,6 +84,8 @@ return [
     'enrichment' => [
         'provider' => env('BOOKSMART_ENRICHMENT_PROVIDER'),
         'model' => env('BOOKSMART_ENRICHMENT_MODEL'),
+        'fallback_provider' => env('BOOKSMART_ENRICHMENT_FALLBACK_PROVIDER'),
+        'fallback_model' => env('BOOKSMART_ENRICHMENT_FALLBACK_MODEL'),
         'language' => env('BOOKSMART_WORKSPACE_LANGUAGE', 'en'),
         'max_content_characters' => (int) env('BOOKSMART_ENRICHMENT_MAX_CONTENT_CHARACTERS', 120_000),
     ],

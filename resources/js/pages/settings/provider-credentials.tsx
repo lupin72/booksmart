@@ -58,7 +58,8 @@ export default function ProviderCredentials({
                                     <p className="text-xs text-muted-foreground">
                                         Used for {credential.powers.join(', ')}
                                         {' · '}
-                                        {credential.configured && credential.updatedAt
+                                        {credential.configured &&
+                                        credential.updatedAt
                                             ? `key set on ${new Date(credential.updatedAt).toLocaleDateString()}`
                                             : 'no key'}
                                     </p>

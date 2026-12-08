@@ -2,12 +2,14 @@
 
 namespace App\Identity;
 
+use App\Enrichment\Application\SubscriptionTokenRejected;
 use App\Identity\Domain\InvitationRepository;
 use App\Identity\Domain\ProviderCredentialRepository;
 use App\Identity\Domain\WorkspaceRepository;
 use App\Identity\Infrastructure\DatabaseInvitationRepository;
 use App\Identity\Infrastructure\DatabaseProviderCredentialRepository;
 use App\Identity\Infrastructure\DatabaseWorkspaceRepository;
+use App\Identity\Infrastructure\NotifyInstanceAdminOfRejectedToken;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -35,6 +37,8 @@ class IdentityServiceProvider extends ServiceProvider
     {
         // Scoped instances live as long as the container; start every request
         // with a fresh membership check (long-lived workers and test runs reuse it).
+        Event::listen(SubscriptionTokenRejected::class, NotifyInstanceAdminOfRejectedToken::class);
+
         Event::listen(RouteMatched::class, fn () => $this->app->forgetInstance(CurrentWorkspace::class));
     }
 }

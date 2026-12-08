@@ -85,6 +85,13 @@ return [
             ],
         ],
 
+        // The Instance Admin's Claude subscription through the Claude Code CLI
+        // (beyondcode/laravel-ai-sdk-claude; token and model in config/claude-code.php).
+        // Self-hosted only: refused at boot on the SaaS (ADR-0003).
+        'claude-code' => [
+            'driver' => 'claude-code',
+        ],
+
         'cohere' => [
             'driver' => 'cohere',
             'key' => env('COHERE_API_KEY'),
