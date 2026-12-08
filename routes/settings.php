@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\InvitationController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\ProviderCredentialsController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\WorkspaceMembersController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -37,6 +38,10 @@ Route::middleware(['auth', 'verified', 'owner'])->group(function () {
 
     Route::post('settings/invitations', [InvitationController::class, 'store'])->name('invitations.store');
     Route::delete('settings/invitations/{invitation}', [InvitationController::class, 'destroy'])->name('invitations.destroy');
+
+    Route::get('settings/provider-credentials', [ProviderCredentialsController::class, 'index'])->name('provider-credentials.index');
+    Route::put('settings/provider-credentials/{provider}', [ProviderCredentialsController::class, 'update'])->name('provider-credentials.update');
+    Route::delete('settings/provider-credentials/{provider}', [ProviderCredentialsController::class, 'destroy'])->name('provider-credentials.destroy');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

@@ -21,6 +21,7 @@
     ],
     "require": {
         "php": "^8.4",
+        "beyondcode/laravel-ai-sdk-claude": "^0.1.0",
         "booksmart/contracts": "*@dev",
         "fivefilters/readability.php": "^4.0",
         "inertiajs/inertia-laravel": "^3.0",

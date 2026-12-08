@@ -3,8 +3,10 @@
 namespace App\Identity;
 
 use App\Identity\Domain\InvitationRepository;
+use App\Identity\Domain\ProviderCredentialRepository;
 use App\Identity\Domain\WorkspaceRepository;
 use App\Identity\Infrastructure\DatabaseInvitationRepository;
+use App\Identity\Infrastructure\DatabaseProviderCredentialRepository;
 use App\Identity\Infrastructure\DatabaseWorkspaceRepository;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
@@ -21,6 +23,7 @@ class IdentityServiceProvider extends ServiceProvider
     public array $bindings = [
         WorkspaceRepository::class => DatabaseWorkspaceRepository::class,
         InvitationRepository::class => DatabaseInvitationRepository::class,
+        ProviderCredentialRepository::class => DatabaseProviderCredentialRepository::class,
     ];
 
     public function register(): void
