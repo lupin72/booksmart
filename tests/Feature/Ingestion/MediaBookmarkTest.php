@@ -202,6 +202,34 @@ test('a chunk that cannot be transcribed fails the Bookmark at Extracting and th
     DigestAgent::assertNeverPrompted();
 });
 
+test('retrying a Bookmark whose transcription failed transcribes only the missing chunks', function () {
+    fakeMediaTools(recordingMetadata(), chunks: 3);
+    $providerDown = true;
+    $calls = [];
+    fakeTranscriber(['One.', 'Two.', 'Three.'], $calls, function (int $position) use (&$providerDown) {
+        if ($position === 1 && $providerDown) {
+            throw new RuntimeException('provider down');
+        }
+    });
+    DigestAgent::fake([videoDigestOutput()])->preventStrayPrompts();
+    $this->actingAs(User::factory()->create());
+
+    $show = (string) $this->post(route('bookmarks.store'), ['url' => VIDEO_URL])->headers->get('Location');
+    drainQueue();
+    $this->get($show)->assertInertia(fn (Assert $page) => $page->where('bookmark.processing.state', 'failed'));
+
+    $providerDown = false;
+    $this->post(route('bookmarks.retry', basename($show)))->assertRedirect($show);
+    drainQueue();
+
+    $this->get($show)->assertInertia(fn (Assert $page) => $page
+        ->where('bookmark.processing.state', 'ready')
+        ->where('content', 'One. Two. Three.')
+    );
+    // Chunks 1 and 3 were transcribed once; chunk 2 three times, then once more on retry.
+    expect($calls)->toBe([0 => 1, 1 => 4, 2 => 1]);
+});
+
 test('a chunk that fails once is retried on its own', function () {
     fakeMediaTools(recordingMetadata(), chunks: 3);
     $calls = [];

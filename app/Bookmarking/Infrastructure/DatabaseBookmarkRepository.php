@@ -25,6 +25,8 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
 {
     private const string SUGGESTED = 'suggested';
 
+    private const string USER = 'user';
+
     public function __construct(private ConnectionInterface $db) {}
 
     public function nextIdentity(): BookmarkId
@@ -77,23 +79,35 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
                     array_keys(array_diff_key($row, ['id' => true, 'workspace_id' => true])),
                 );
 
-                $this->db->table('bookmark_tags')
-                    ->where('bookmark_id', $bookmark->id->value)
-                    ->where('kind', self::SUGGESTED)
-                    ->delete();
+                $this->db->table('bookmark_tags')->where('bookmark_id', $bookmark->id->value)->delete();
+                $this->db->table('bookmark_tags')->insert([
+                    ...$this->tagRows($bookmark, $bookmark->userTags(), $now, ['kind' => self::USER]),
+                    ...$this->tagRows($bookmark, $bookmark->suggestedTags(), $now, ['kind' => self::SUGGESTED]),
+                ]);
 
-                $this->db->table('bookmark_tags')->insertOrIgnore(array_map(fn (string $tag) => [
-                    'bookmark_id' => $bookmark->id->value,
-                    'workspace_id' => $bookmark->workspaceId->value,
-                    'name' => $tag,
-                    'kind' => self::SUGGESTED,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ], $bookmark->suggestedTags()));
+                $this->db->table('bookmark_removed_tags')->where('bookmark_id', $bookmark->id->value)->delete();
+                $this->db->table('bookmark_removed_tags')->insert($this->tagRows($bookmark, $bookmark->removedTags(), $now));
             });
         } catch (UniqueConstraintViolationException $e) {
             throw new DuplicateCanonicalUrl("Canonical URL [{$bookmark->canonicalUrl}] is already captured in Workspace [{$bookmark->workspaceId}].", previous: $e);
         }
+    }
+
+    /**
+     * @param  list<string>  $tags
+     * @param  array<string, string>  $extra
+     * @return list<array<string, mixed>>
+     */
+    private function tagRows(Bookmark $bookmark, array $tags, mixed $now, array $extra = []): array
+    {
+        return array_map(fn (string $tag) => [
+            'bookmark_id' => $bookmark->id->value,
+            'workspace_id' => $bookmark->workspaceId->value,
+            'name' => $tag,
+            ...$extra,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ], $tags);
     }
 
     private function hydrate(?object $row): ?Bookmark
@@ -112,10 +126,16 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             imageUrl: $row->image_url,
         );
 
-        /** @var list<string> $tags */
+        /** @var list<object{name: string, kind: string}> $tags */
         $tags = $this->db->table('bookmark_tags')
             ->where('bookmark_id', $row->id)
-            ->where('kind', self::SUGGESTED)
+            ->orderBy('name')
+            ->get(['name', 'kind'])
+            ->all();
+
+        /** @var list<string> $removedTags */
+        $removedTags = $this->db->table('bookmark_removed_tags')
+            ->where('bookmark_id', $row->id)
             ->orderBy('name')
             ->pluck('name')
             ->all();
@@ -131,8 +151,22 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
                 $row->failure_reason,
             ),
             metadata: $metadata,
-            suggestedTags: $tags,
+            suggestedTags: self::named($tags, self::SUGGESTED),
             digestTemplateVersion: $row->digest_template_version === null ? null : (int) $row->digest_template_version,
+            userTags: self::named($tags, self::USER),
+            removedTags: $removedTags,
         );
+    }
+
+    /**
+     * @param  list<object{name: string, kind: string}>  $tags
+     * @return list<string>
+     */
+    private static function named(array $tags, string $kind): array
+    {
+        return array_values(array_map(
+            fn (object $tag) => $tag->name,
+            array_filter($tags, fn (object $tag) => $tag->kind === $kind),
+        ));
     }
 }

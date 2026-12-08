@@ -7,7 +7,9 @@ use Booksmart\Contracts\Events\BookmarkCaptured;
 use Booksmart\Contracts\Events\BookmarkEnriched;
 use Booksmart\Contracts\Events\BookmarkEvent;
 use Booksmart\Contracts\Events\BookmarkProcessingFailed;
+use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Booksmart\Contracts\Events\ContentExtracted;
+use InvalidArgumentException;
 
 /**
  * The Bookmark aggregate (ADR-0005): a URL saved in one Workspace and its
@@ -16,6 +18,10 @@ use Booksmart\Contracts\Events\ContentExtracted;
  * Every change that other contexts or Plugins react to is recorded as a public
  * domain event from `booksmart/contracts`; the use case that saves the
  * Bookmark dispatches them with `releaseEvents()`.
+ *
+ * Tags: a User Tag is one a Member added or confirmed; a Suggested Tag comes
+ * from Enrichment. Enrichment replaces the Suggested Tags but never touches
+ * the User Tags, and never suggests again a tag the Member removed.
  */
 final class Bookmark
 {
@@ -24,6 +30,8 @@ final class Bookmark
 
     /**
      * @param  list<string>  $suggestedTags
+     * @param  list<string>  $userTags
+     * @param  list<string>  $removedTags
      */
     private function __construct(
         public readonly BookmarkId $id,
@@ -34,6 +42,8 @@ final class Bookmark
         private ?BookmarkMetadata $metadata = null,
         private array $suggestedTags = [],
         private ?int $digestTemplateVersion = null,
+        private array $userTags = [],
+        private array $removedTags = [],
     ) {}
 
     /**
@@ -52,6 +62,8 @@ final class Bookmark
      * Rebuild a Bookmark from storage. Only repositories call this.
      *
      * @param  list<string>  $suggestedTags
+     * @param  list<string>  $userTags
+     * @param  list<string>  $removedTags
      */
     public static function reconstitute(
         BookmarkId $id,
@@ -62,8 +74,10 @@ final class Bookmark
         ?BookmarkMetadata $metadata,
         array $suggestedTags,
         ?int $digestTemplateVersion,
+        array $userTags = [],
+        array $removedTags = [],
     ): self {
-        return new self($id, $workspaceId, $url, $canonicalUrl, $processing, $metadata, $suggestedTags, $digestTemplateVersion);
+        return new self($id, $workspaceId, $url, $canonicalUrl, $processing, $metadata, $suggestedTags, $digestTemplateVersion, $userTags, $removedTags);
     }
 
     public function processing(): Processing
@@ -82,6 +96,56 @@ final class Bookmark
     public function suggestedTags(): array
     {
         return $this->suggestedTags;
+    }
+
+    /**
+     * Tags a Member added or confirmed, in alphabetical order.
+     *
+     * @return list<string>
+     */
+    public function userTags(): array
+    {
+        return $this->userTags;
+    }
+
+    /**
+     * Tags a Member removed; Enrichment does not suggest them again.
+     *
+     * @return list<string>
+     */
+    public function removedTags(): array
+    {
+        return $this->removedTags;
+    }
+
+    /**
+     * Add a tag, or confirm a Suggested Tag: either way it becomes a User Tag.
+     *
+     * @throws InvalidArgumentException when the tag is blank
+     */
+    public function tag(string $tag): void
+    {
+        $tag = self::normaliseTag($tag) ?? throw new InvalidArgumentException('A tag cannot be blank.');
+
+        $this->suggestedTags = self::without($this->suggestedTags, [$tag]);
+        $this->removedTags = self::without($this->removedTags, [$tag]);
+        $this->userTags = self::sorted([...self::without($this->userTags, [$tag]), $tag]);
+    }
+
+    /**
+     * Remove a User Tag or a Suggested Tag. A removed tag is not suggested again.
+     */
+    public function untag(string $tag): void
+    {
+        $tag = self::normaliseTag($tag);
+
+        if ($tag === null) {
+            return;
+        }
+
+        $this->userTags = self::without($this->userTags, [$tag]);
+        $this->suggestedTags = self::without($this->suggestedTags, [$tag]);
+        $this->removedTags = self::sorted([...self::without($this->removedTags, [$tag]), $tag]);
     }
 
     /**
@@ -110,7 +174,7 @@ final class Bookmark
     public function completeEnrichment(array $suggestedTags, int $templateVersion): void
     {
         $this->processing = $this->processing->complete(ProcessingStep::Enriching);
-        $this->suggestedTags = self::normaliseTags($suggestedTags);
+        $this->suggestedTags = self::without(self::normaliseTags($suggestedTags), [...$this->userTags, ...$this->removedTags]);
         $this->digestTemplateVersion = $templateVersion;
         $this->record(new BookmarkEnriched($this->id->value, $this->workspaceId->value));
     }
@@ -119,6 +183,31 @@ final class Bookmark
     {
         $this->processing = $this->processing->fail($step, $reason);
         $this->record(new BookmarkProcessingFailed($this->id->value, $this->workspaceId->value, $step->value, $reason));
+    }
+
+    /**
+     * Retry: run again the step that failed, keeping what earlier steps did.
+     *
+     * @throws InvalidProcessingTransition when the Bookmark is not Failed
+     */
+    public function retry(): void
+    {
+        $step = $this->processing->failedStep;
+        $this->processing = $this->processing->retry();
+
+        assert($step !== null);
+        $this->record(new BookmarkProcessingResumed($this->id->value, $this->workspaceId->value, $step->value, reprocess: false));
+    }
+
+    /**
+     * Reprocess: run Processing again from Extraction. User Tags are kept.
+     *
+     * @throws InvalidProcessingTransition when the Bookmark is still being processed
+     */
+    public function reprocess(): void
+    {
+        $this->processing = $this->processing->reprocess();
+        $this->record(new BookmarkProcessingResumed($this->id->value, $this->workspaceId->value, ProcessingStep::first()->value, reprocess: true));
     }
 
     /**
@@ -147,13 +236,41 @@ final class Bookmark
         $normalised = [];
 
         foreach ($tags as $tag) {
-            $tag = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $tag)));
+            $tag = self::normaliseTag($tag);
 
-            if ($tag !== '' && ! in_array($tag, $normalised, true)) {
+            if ($tag !== null && ! in_array($tag, $normalised, true)) {
                 $normalised[] = $tag;
             }
         }
 
         return $normalised;
+    }
+
+    private static function normaliseTag(string $tag): ?string
+    {
+        $tag = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $tag)));
+
+        return $tag === '' ? null : $tag;
+    }
+
+    /**
+     * @param  list<string>  $tags
+     * @param  list<string>  $excluded
+     * @return list<string>
+     */
+    private static function without(array $tags, array $excluded): array
+    {
+        return array_values(array_filter($tags, fn (string $tag) => ! in_array($tag, $excluded, true)));
+    }
+
+    /**
+     * @param  list<string>  $tags
+     * @return list<string>
+     */
+    private static function sorted(array $tags): array
+    {
+        sort($tags);
+
+        return $tags;
     }
 }
