@@ -45,7 +45,7 @@ abstract class ProcessingStepListener implements ShouldQueue
         }
 
         try {
-            $this->perform($bookmark, $steps);
+            ProcessingScope::run($bookmark->workspaceId, $bookmark->id, $this->step()->value, fn () => $this->perform($bookmark, $steps));
         } catch (ProcessingStepFailed $e) {
             $steps->fail($bookmark->id, $this->step(), $e->getMessage());
         }

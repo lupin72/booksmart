@@ -10,6 +10,7 @@ import { index as members } from '@/routes/members';
 import { edit } from '@/routes/profile';
 import { index as providerCredentials } from '@/routes/provider-credentials';
 import { edit as editSecurity } from '@/routes/security';
+import { index as usage } from '@/routes/usage';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
@@ -39,6 +40,11 @@ const ownerNavItems: NavItem[] = [
     {
         title: 'AI providers',
         href: providerCredentials(),
+        icon: null,
+    },
+    {
+        title: 'Usage',
+        href: usage(),
         icon: null,
     },
 ];
