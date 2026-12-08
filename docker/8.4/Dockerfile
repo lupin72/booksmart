@@ -83,6 +83,22 @@ RUN if [ -n "$PHP_EXTENSIONS" ]; then \
     && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*; \
 fi
 
+# Booksmart: yt-dlp downloads the audio of video and audio Bookmarks
+# (ffmpeg, installed above, splits it into chunks). The standalone build
+# bundles Python and the YouTube JavaScript challenge solver.
+ARG YT_DLP_VERSION=latest
+RUN case "$(dpkg --print-architecture)" in \
+        amd64) YT_DLP_ASSET=yt-dlp_linux ;; \
+        arm64) YT_DLP_ASSET=yt-dlp_linux_aarch64 ;; \
+        *) echo "Unsupported architecture for yt-dlp" && exit 1 ;; \
+    esac \
+    && if [ "$YT_DLP_VERSION" = "latest" ]; then YT_DLP_URL="https://github.com/yt-dlp/yt-dlp/releases/latest/download/$YT_DLP_ASSET"; \
+       else YT_DLP_URL="https://github.com/yt-dlp/yt-dlp/releases/download/$YT_DLP_VERSION/$YT_DLP_ASSET"; fi \
+    && curl -fsSL "$YT_DLP_URL" -o /usr/local/bin/yt-dlp \
+    && chmod a+rx /usr/local/bin/yt-dlp \
+    && yt-dlp --version \
+    && ffmpeg -version | head -n 1
+
 RUN setcap "cap_net_bind_service=+ep" /usr/bin/php8.4
 
 RUN userdel -r ubuntu

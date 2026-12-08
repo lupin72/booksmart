@@ -15,7 +15,8 @@ use Booksmart\Contracts\Ingestion\ExtractionRequest;
 
 /**
  * The Extraction step, started by BookmarkCaptured: the first ContentExtractor
- * that claims the URL turns it into Content and metadata.
+ * that claims the URL turns it into Content and metadata. Started again by
+ * TranscriptReady when a recording's chunked transcription is done.
  */
 final class ExtractContent extends ProcessingStepListener
 {
@@ -35,6 +36,8 @@ final class ExtractContent extends ProcessingStepListener
 
         try {
             $extracted = $this->extractors->for($request)->extract($request);
+        } catch (ExtractionContinuesInBackground) {
+            return; // the step runs again when the background work is done
         } catch (ExtractionFailed|FetchFailed $e) {
             throw new ProcessingStepFailed($e->getMessage(), previous: $e);
         }

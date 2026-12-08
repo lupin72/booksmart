@@ -4,7 +4,10 @@ namespace App\Ingestion;
 
 use App\Ingestion\Application\ContentExtractors;
 use App\Ingestion\Application\ExtractContent;
+use App\Ingestion\Application\Transcription\TranscriptReady;
+use App\Ingestion\Infrastructure\AiTranscriber;
 use App\Ingestion\Infrastructure\Extractors\ArticleExtractor;
+use App\Ingestion\Infrastructure\Extractors\MediaExtractor;
 use App\Ingestion\Infrastructure\Extractors\PdfExtractor;
 use App\Ingestion\Infrastructure\Http\DnsHostResolver;
 use App\Ingestion\Infrastructure\Http\HostResolver;
@@ -15,6 +18,7 @@ use Booksmart\Contracts\Events\BookmarkCaptured;
 use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Booksmart\Contracts\Http\GuardedHttpClient;
 use Booksmart\Contracts\Ingestion\ContentExtractor;
+use Booksmart\Contracts\Ingestion\Transcriber;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Filesystem\Factory as Filesystems;
 use Illuminate\Contracts\Foundation\Application;
@@ -37,6 +41,7 @@ class IngestionServiceProvider extends ServiceProvider
      */
     public array $bindings = [
         HostResolver::class => DnsHostResolver::class,
+        Transcriber::class => AiTranscriber::class,
     ];
 
     public function register(): void
@@ -53,7 +58,7 @@ class IngestionServiceProvider extends ServiceProvider
             ]);
         });
 
-        $this->app->tag([ArticleExtractor::class], ContentExtractor::class);
+        $this->app->tag([ArticleExtractor::class, MediaExtractor::class], ContentExtractor::class);
 
         $this->app->bind(ContentExtractors::class, function (Application $app) {
             $extractors = [];
@@ -99,5 +104,6 @@ class IngestionServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen([BookmarkCaptured::class, BookmarkProcessingResumed::class], ExtractContent::class);
+        Event::listen(TranscriptReady::class, ExtractContent::class);
     }
 }
