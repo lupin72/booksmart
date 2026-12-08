@@ -18,6 +18,9 @@ dataset('owner-only routes', [
     'remove a Member' => fn () => ['delete', route('members.destroy', ownerOnlyTarget()['grace']->id), []],
     'invite' => fn () => ['post', route('invitations.store'), ['email' => 'new@example.com', 'role' => 'owner']],
     'revoke an invitation' => fn () => ['delete', route('invitations.destroy', ownerOnlyTarget()['invitation']), []],
+    'Provider Credentials page' => fn () => ['get', route('provider-credentials.index'), []],
+    'save Provider Credentials' => fn () => ['put', route('provider-credentials.update', 'anthropic'), ['key' => 'sk-member-key']],
+    'remove Provider Credentials' => fn () => ['delete', route('provider-credentials.destroy', 'anthropic'), []],
 ]);
 
 /**
@@ -66,5 +69,8 @@ test('Members are refused Owner-only routes', function (array $request) {
         ->where('members.1.role', 'owner')
         ->has('invitations', 1)
         ->where('invitations.0.email', 'pending@example.com')
+    );
+    $this->actingAs($grace)->get(route('provider-credentials.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('providers.0.configured', false)
     );
 })->with('owner-only routes');
