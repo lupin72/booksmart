@@ -69,4 +69,31 @@ final readonly class Processing
 
         return new self(ProcessingState::Failed, $step, $reason);
     }
+
+    /**
+     * Retry: a Failed Bookmark goes back into the state of the step that
+     * failed, so that step (and only that step) is due again. The results of
+     * the earlier steps are kept.
+     */
+    public function retry(): self
+    {
+        if ($this->state !== ProcessingState::Failed || $this->failedStep === null) {
+            throw InvalidProcessingTransition::cannotFrom('retry', $this->state);
+        }
+
+        return new self($this->failedStep->state());
+    }
+
+    /**
+     * Reprocess: a Ready or Failed Bookmark starts Processing again from
+     * Extraction. A Bookmark that is still being processed cannot.
+     */
+    public function reprocess(): self
+    {
+        if ($this->state !== ProcessingState::Ready && $this->state !== ProcessingState::Failed) {
+            throw InvalidProcessingTransition::cannotFrom('reprocess', $this->state);
+        }
+
+        return self::pending();
+    }
 }

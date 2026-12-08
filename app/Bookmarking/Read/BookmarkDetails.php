@@ -44,6 +44,7 @@ final readonly class BookmarkDetails
             processing: new ProcessingView($row->processing_state, $row->failed_step, $row->failure_reason),
             tags: BookmarkTags::of($this->db, $workspaceId, [$row->id])[$row->id] ?? [],
             capturedAt: Carbon::parse($row->created_at)->toIso8601String(),
+            userTags: BookmarkTags::of($this->db, $workspaceId, [$row->id], kind: 'user')[$row->id] ?? [],
         );
     }
 }

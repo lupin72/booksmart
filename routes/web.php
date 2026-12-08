@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\BookmarkController;
+use App\Http\Controllers\BookmarkProcessingController;
+use App\Http\Controllers\BookmarkTagController;
 use App\Http\Controllers\CurrentWorkspaceController;
 use App\Http\Controllers\InvitationAcceptanceController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +15,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');
     Route::post('bookmarks', [BookmarkController::class, 'store'])->name('bookmarks.store');
     Route::get('bookmarks/{bookmark}', [BookmarkController::class, 'show'])->name('bookmarks.show');
+    Route::post('bookmarks/{bookmark}/retry', [BookmarkProcessingController::class, 'retry'])->name('bookmarks.retry');
+    Route::post('bookmarks/{bookmark}/reprocess', [BookmarkProcessingController::class, 'reprocess'])->name('bookmarks.reprocess');
+    Route::post('bookmarks/{bookmark}/tags', [BookmarkTagController::class, 'store'])->name('bookmarks.tags.store');
+    Route::delete('bookmarks/{bookmark}/tags/{tag}', [BookmarkTagController::class, 'destroy'])
+        ->where('tag', '.+')
+        ->name('bookmarks.tags.destroy');
 
     Route::put('current-workspace', [CurrentWorkspaceController::class, 'update'])->name('current-workspace.update');
 });

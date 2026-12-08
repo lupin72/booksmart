@@ -9,6 +9,7 @@ use App\Ingestion\Infrastructure\Http\DnsHostResolver;
 use App\Ingestion\Infrastructure\Http\HostResolver;
 use App\Ingestion\Infrastructure\Http\SsrfGuardedHttpClient;
 use Booksmart\Contracts\Events\BookmarkCaptured;
+use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Booksmart\Contracts\Http\GuardedHttpClient;
 use Booksmart\Contracts\Ingestion\ContentExtractor;
 use Illuminate\Contracts\Config\Repository as Config;
@@ -65,6 +66,6 @@ class IngestionServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Event::listen(BookmarkCaptured::class, ExtractContent::class);
+        Event::listen([BookmarkCaptured::class, BookmarkProcessingResumed::class], ExtractContent::class);
     }
 }

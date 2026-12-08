@@ -5,7 +5,8 @@ namespace App\Bookmarking\Read;
 final readonly class BookmarkDetail
 {
     /**
-     * @param  list<string>  $tags
+     * @param  list<string>  $tags  every tag of the Bookmark
+     * @param  list<string>  $userTags  the tags a Member added or confirmed
      */
     public function __construct(
         public string $id,
@@ -19,5 +20,6 @@ final readonly class BookmarkDetail
         public ProcessingView $processing,
         public array $tags,
         public string $capturedAt,
+        public array $userTags = [],
     ) {}
 }
