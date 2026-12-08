@@ -96,6 +96,15 @@ export default function BookmarksIndex({
                                         <p className="truncate text-sm text-muted-foreground">
                                             {bookmark.url}
                                         </p>
+                                        {bookmark.processing.state ===
+                                            'failed' && (
+                                            <p className="text-sm text-destructive">
+                                                {
+                                                    bookmark.processing
+                                                        .failureReason
+                                                }
+                                            </p>
+                                        )}
                                         {bookmark.tags.length > 0 && (
                                             <div className="flex flex-wrap gap-1">
                                                 {bookmark.tags.map((tag) => (

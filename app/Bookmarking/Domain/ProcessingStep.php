@@ -14,6 +14,14 @@ enum ProcessingStep: string
     case Enriching = 'enriching';
 
     /**
+     * The step Processing starts with (also when a Bookmark is Reprocessed).
+     */
+    public static function first(): self
+    {
+        return self::Extracting;
+    }
+
+    /**
      * The state the Bookmark is in while this step runs.
      */
     public function state(): ProcessingState

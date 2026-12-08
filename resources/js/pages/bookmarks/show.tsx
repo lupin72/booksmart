@@ -1,4 +1,5 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
+import { BookmarkTags } from '@/components/bookmark-tags';
 import Heading from '@/components/heading';
 import {
     isProcessing,
@@ -6,8 +7,8 @@ import {
     useProcessingPoll,
 } from '@/components/processing-badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { index } from '@/routes/bookmarks';
+import { Button } from '@/components/ui/button';
+import { index, reprocess, retry } from '@/routes/bookmarks';
 import type { BookmarkDetail, Digest } from '@/types';
 
 export default function BookmarkShow({
@@ -26,6 +27,8 @@ export default function BookmarkShow({
         'content',
         'digest',
     ]);
+
+    const canReprocess = !isProcessing(bookmark.processing);
 
     const details = [
         bookmark.author,
@@ -61,14 +64,27 @@ export default function BookmarkShow({
                         title={bookmark.title ?? bookmark.url}
                         description={bookmark.url}
                     />
-                    <a
-                        href={bookmark.url}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        className="text-sm underline underline-offset-4"
-                    >
-                        Open the original
-                    </a>
+                    <div className="flex flex-wrap items-center gap-4">
+                        <a
+                            href={bookmark.url}
+                            target="_blank"
+                            rel="noopener noreferrer nofollow"
+                            className="text-sm underline underline-offset-4"
+                        >
+                            Open the original
+                        </a>
+                        {canReprocess && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    router.post(reprocess.url(bookmark.id))
+                                }
+                            >
+                                Reprocess
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 {bookmark.processing.state === 'failed' && (
@@ -77,7 +93,17 @@ export default function BookmarkShow({
                             Failed while {bookmark.processing.failedStep}
                         </AlertTitle>
                         <AlertDescription>
-                            {bookmark.processing.failureReason}
+                            <p>{bookmark.processing.failureReason}</p>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="mt-2"
+                                onClick={() =>
+                                    router.post(retry.url(bookmark.id))
+                                }
+                            >
+                                Retry {bookmark.processing.failedStep}
+                            </Button>
                         </AlertDescription>
                     </Alert>
                 )}
@@ -94,15 +120,11 @@ export default function BookmarkShow({
                     </section>
                 )}
 
-                {bookmark.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                        {bookmark.tags.map((tag) => (
-                            <Badge key={tag} variant="outline">
-                                {tag}
-                            </Badge>
-                        ))}
-                    </div>
-                )}
+                <BookmarkTags
+                    bookmarkId={bookmark.id}
+                    tags={bookmark.tags}
+                    userTags={bookmark.userTags}
+                />
 
                 {content && (
                     <section className="space-y-3">

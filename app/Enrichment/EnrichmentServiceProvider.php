@@ -6,6 +6,7 @@ use App\Enrichment\Application\EnrichBookmark;
 use App\Enrichment\Domain\Templates;
 use App\Enrichment\Infrastructure\Ai\ClaudeSubscriptionPolicy;
 use App\Enrichment\Infrastructure\DefaultTemplates;
+use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Booksmart\Contracts\Events\ContentExtracted;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -26,6 +27,6 @@ class EnrichmentServiceProvider extends ServiceProvider
     {
         $subscription->ensureAllowed();
 
-        Event::listen(ContentExtracted::class, EnrichBookmark::class);
+        Event::listen([ContentExtracted::class, BookmarkProcessingResumed::class], EnrichBookmark::class);
     }
 }

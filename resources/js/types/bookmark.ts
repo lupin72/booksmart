@@ -26,6 +26,7 @@ export type BookmarkDetail = BookmarkListItem & {
     author: string | null;
     publishedAt: string | null;
     language: string | null;
+    userTags: string[];
 };
 
 export type Digest = {
