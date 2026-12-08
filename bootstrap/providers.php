@@ -7,6 +7,7 @@ use App\Ingestion\IngestionServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
 use App\Providers\HorizonServiceProvider;
+use App\Search\SearchServiceProvider;
 
 return [
     AppServiceProvider::class,
@@ -16,4 +17,5 @@ return [
     BookmarkingServiceProvider::class,
     IngestionServiceProvider::class,
     EnrichmentServiceProvider::class,
+    SearchServiceProvider::class,
 ];
