@@ -5,6 +5,7 @@ use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\ProviderCredentialsController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\TemplateController;
+use App\Http\Controllers\Settings\UsageController;
 use App\Http\Controllers\Settings\WorkspaceMembersController;
 use Booksmart\Contracts\ContentType;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -50,6 +51,8 @@ Route::middleware(['auth', 'verified', 'owner'])->group(function () {
     Route::get('settings/provider-credentials', [ProviderCredentialsController::class, 'index'])->name('provider-credentials.index');
     Route::put('settings/provider-credentials/{provider}', [ProviderCredentialsController::class, 'update'])->name('provider-credentials.update');
     Route::delete('settings/provider-credentials/{provider}', [ProviderCredentialsController::class, 'destroy'])->name('provider-credentials.destroy');
+
+    Route::get('settings/usage', [UsageController::class, 'index'])->name('usage.index');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {
