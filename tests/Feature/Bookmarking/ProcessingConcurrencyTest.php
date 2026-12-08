@@ -140,3 +140,24 @@ test('a Bookmark that fails frees its slot, and the Bookmark that waited longest
     runQueueUntilEmpty();
     expect(processingStateOf($last))->toBe('ready');
 });
+
+test('Reprocessing every out-of-date Digest waits in the same line', function () {
+    config(['booksmart.processing.concurrency_per_workspace' => 1]);
+    $this->actingAs(User::factory()->create());
+
+    $pages = array_map(fn (int $i) => captureInLine("https://fieldnotes.example/posts/{$i}"), range(1, 2));
+    runQueueUntilEmpty();
+
+    $this->put(route('templates.update', 'article'), [
+        'instructions' => 'Write for a busy engineer. One sentence summary.',
+        'customFields' => [],
+    ])->assertRedirect(route('templates.index'));
+    $this->post(route('templates.reprocess'))->assertRedirect(route('templates.index'));
+
+    runNextJob();
+    runNextJob();
+    expect(array_map(processingStateOf(...), $pages))->toBe(['enriching', 'pending']);
+
+    runQueueUntilEmpty();
+    expect(array_map(processingStateOf(...), $pages))->toBe(['ready', 'ready']);
+});
