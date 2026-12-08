@@ -8,24 +8,32 @@ import {
 } from '@/components/processing-badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { index, reprocess, retry } from '@/routes/bookmarks';
-import type { BookmarkDetail, Digest } from '@/types';
+import {
+    index,
+    original as originalFile,
+    reprocess,
+    retry,
+} from '@/routes/bookmarks';
+import type { BookmarkDetail, Digest, OriginalFile } from '@/types';
 
 export default function BookmarkShow({
     bookmark,
     content,
     digest,
+    original,
     status,
 }: {
     bookmark: BookmarkDetail;
     content: string | null;
     digest: Digest | null;
+    original: OriginalFile | null;
     status: string | null;
 }) {
     useProcessingPoll(isProcessing(bookmark.processing), [
         'bookmark',
         'content',
         'digest',
+        'original',
     ]);
 
     const canReprocess = !isProcessing(bookmark.processing);
@@ -73,6 +81,15 @@ export default function BookmarkShow({
                         >
                             Open the original
                         </a>
+                        {original && (
+                            <a
+                                href={originalFile.url(bookmark.id)}
+                                download={original.filename}
+                                className="text-sm underline underline-offset-4"
+                            >
+                                Download PDF ({describeFile(original)})
+                            </a>
+                        )}
                         {canReprocess && (
                             <Button
                                 variant="outline"
@@ -137,6 +154,17 @@ export default function BookmarkShow({
             </div>
         </>
     );
+}
+
+function describeFile(file: OriginalFile): string {
+    const size =
+        file.sizeBytes >= 1024 * 1024
+            ? `${(file.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+            : `${Math.max(1, Math.round(file.sizeBytes / 1024))} KB`;
+
+    return file.pageCount === null
+        ? size
+        : `${file.pageCount} ${file.pageCount === 1 ? 'page' : 'pages'}, ${size}`;
 }
 
 BookmarkShow.layout = {
