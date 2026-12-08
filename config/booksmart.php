@@ -66,13 +66,63 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Video and audio (ADR-0012)
+    |--------------------------------------------------------------------------
+    |
+    | URLs on these hosts (or their subdomains), and direct links to audio or
+    | video files, are downloaded with yt-dlp, split with ffmpeg into chunks
+    | of "chunk_seconds" and transcribed in parallel. Recordings longer than
+    | "max_duration_seconds" are refused before anything is downloaded.
+    | Audio is kept under "path" only until the Transcript exists, so every
+    | queue worker that transcribes must see the same directory.
+    |
+    */
+
+    'media' => [
+        'max_duration_seconds' => (int) env('BOOKSMART_MEDIA_MAX_DURATION_SECONDS', 3 * 3600),
+        'chunk_seconds' => (int) env('BOOKSMART_MEDIA_CHUNK_SECONDS', 600),
+        'max_download_bytes' => (int) env('BOOKSMART_MEDIA_MAX_DOWNLOAD_BYTES', 1024 * 1024 * 1024),
+        'download_timeout' => (int) env('BOOKSMART_MEDIA_DOWNLOAD_TIMEOUT', 1800),
+        'path' => env('BOOKSMART_MEDIA_PATH', storage_path('app/private/media')),
+        'yt_dlp' => env('BOOKSMART_YT_DLP_BINARY', 'yt-dlp'),
+        'ffmpeg' => env('BOOKSMART_FFMPEG_BINARY', 'ffmpeg'),
+        // JavaScript runtime yt-dlp uses for YouTube; null leaves yt-dlp's default.
+        'js_runtime' => env('BOOKSMART_YT_DLP_JS_RUNTIME', 'node'),
+        'hosts' => [
+            'youtube.com', 'youtu.be', 'youtube-nocookie.com',
+            'vimeo.com', 'dailymotion.com', 'dai.ly', 'twitch.tv', 'ted.com',
+            'soundcloud.com', 'mixcloud.com', 'bandcamp.com', 'podcasts.apple.com',
+        ],
+        'file_extensions' => ['mp3', 'm4a', 'aac', 'ogg', 'oga', 'opus', 'wav', 'flac', 'mp4', 'm4v', 'mov', 'webm', 'mkv'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Transcription
+    |--------------------------------------------------------------------------
+    |
+    | The Transcriber used for audio chunks: a provider of config/ai.php that
+    | supports transcription (Groq or OpenAI; null uses its
+    | "default_for_transcription") and an optional model.
+    |
+    */
+
+    'transcription' => [
+        'provider' => env('BOOKSMART_TRANSCRIPTION_PROVIDER'),
+        'model' => env('BOOKSMART_TRANSCRIPTION_MODEL'),
+        'timeout' => (int) env('BOOKSMART_TRANSCRIPTION_TIMEOUT', 300),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Enrichment
     |--------------------------------------------------------------------------
     |
     | "provider" and "model" name a provider of config/ai.php (null uses its
     | default). "language" is the Workspace Language every Digest is written
     | in until Workspaces choose their own. Content longer than
-    | "max_content_characters" is cut before it is sent to the model.
+    | "max_content_characters" (what fits one model call) is summarised in
+    | parts, and the Digest is written from the summaries of the parts.
     |
     */
 

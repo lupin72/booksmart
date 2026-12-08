@@ -48,6 +48,15 @@ final readonly class Digest
     }
 
     /**
+     * The same Digest with a known reading or listening time (e.g. the
+     * length of a recording) instead of the model's estimate.
+     */
+    public function withEstimatedMinutes(int $minutes): self
+    {
+        return new self($this->summary, $this->keyPoints, $this->suggestedTags, $this->contentType, max(1, $minutes));
+    }
+
+    /**
      * @return list<string>
      */
     private static function strings(mixed $value): array
