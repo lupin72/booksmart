@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Identity\Application\StartPersonalWorkspace;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -34,6 +35,16 @@ class UserFactory extends Factory
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
         ];
+    }
+
+    /**
+     * Every user owns a personal Workspace from sign-up on, so factory users get one too.
+     */
+    public function configure(): static
+    {
+        return $this->afterCreating(function (User $user): void {
+            app(StartPersonalWorkspace::class)->handle($user);
+        });
     }
 
     /**

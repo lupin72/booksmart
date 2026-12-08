@@ -26,6 +26,20 @@ Processing (`Pending → Extracting → Enriching → Ready`, or `Failed(step, r
 - **Writes** go through aggregates (Bookmark, Workspace): plain PHP classes with no Eloquent or framework dependency, loaded and saved by repositories. Invariants live in the aggregate, not in controllers, models or jobs.
 - **Reads** (lists, Bookmark detail, Search, Usage) query the database directly and return DTOs / Inertia resources. They never load aggregates.
 
+### Code layout per bounded context (follow `app/Identity/`)
+
+- `Domain/`: the aggregate (`Workspace`), its value objects (`WorkspaceId`, `Role`) and the repository interface. Pure PHP: no `Illuminate\*` imports.
+- `Infrastructure/`: repository implementations using the query builder (`DatabaseWorkspaceRepository`), bound in the context's service provider.
+- `Application/`: one class per use case (`StartPersonalWorkspace`, `SwitchCurrentWorkspace`) that loads an aggregate, calls it and saves it.
+- `Read/`: query classes returning readonly DTOs (`WorkspaceMemberships` → `WorkspaceSummary`).
+
+## Workspace scoping (ADR-0002)
+
+- Scope every tenant-owned read and write by `App\Identity\CurrentWorkspace::id()` (request-scoped; it checks the user is still a Member). Never take the Workspace id from request input.
+- Return 404, not 403, for another Workspace's resources, so their existence is not revealed.
+- Isolation tests: build the other tenant with `Tests\Support\WorkspaceFixture::create()`, `remember()` the values you create in it (titles, URLs, tags...), then `expect($response or $queryResult)->toHideWorkspace($other)`. See `tests/Feature/Identity/WorkspaceSwitcherTest.php`.
+- `User::factory()` users get a personal Workspace (current, Owner), like a real sign-up.
+
 ## Plugins (ADR-0006, ADR-0007)
 
 `packages/contracts` (`booksmart/contracts`, MIT, strict semver) is the only public API for Plugins: extension points (`ContentExtractor`, `BookmarkSource`, `Transcriber`, `InputGuardrail`, `OutputGuardrail`), public domain events and the per-Workspace Plugin settings API. Nothing else in the core is public. The core itself is AGPL-3.0. First-party Plugins live in `packages/` as Composer path repositories.
