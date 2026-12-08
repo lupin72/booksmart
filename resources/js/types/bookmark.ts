@@ -45,3 +45,10 @@ export type Digest = {
 export type DigestCustomField =
     | { name: string; type: 'text'; value: string }
     | { name: string; type: 'list'; value: string[] };
+
+export type OriginalFile = {
+    filename: string;
+    mediaType: string;
+    sizeBytes: number;
+    pageCount: number | null;
+};
