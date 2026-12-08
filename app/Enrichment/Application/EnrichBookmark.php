@@ -17,7 +17,6 @@ use App\Identity\Domain\WorkspaceId;
 use App\Ingestion\Read\Contents;
 use App\Ingestion\Read\Recordings;
 use Booksmart\Contracts\ContentType;
-use Illuminate\Contracts\Config\Repository as Config;
 use InvalidArgumentException;
 
 /**
@@ -33,7 +32,6 @@ final class EnrichBookmark extends ProcessingStepListener
         private readonly WorkspaceTags $tags,
         private readonly DigestStore $digests,
         private readonly EnrichmentModel $model,
-        private readonly Config $config,
         private readonly PartSummaries $partSummaries,
         private readonly Recordings $recordings,
     ) {}
@@ -51,16 +49,18 @@ final class EnrichBookmark extends ProcessingStepListener
         $template = $this->templates->current($bookmark->workspaceId, $bookmark->contentType ?? ContentType::Article);
         $language = $this->templates->workspaceLanguage($bookmark->workspaceId);
 
+        $workspaceId = WorkspaceId::fromString($bookmark->workspaceId);
+
         $prompt = new DigestPrompt(
             template: $template,
             workspaceLanguage: $language,
             workspaceTags: $this->tags->of($bookmark->workspaceId),
             title: $bookmark->title ?? $bookmark->url,
             url: $bookmark->url,
-            content: $this->partSummaries->condense($content, $language, $bookmark->title ?? $bookmark->url, $bookmark->url),
+            content: $this->partSummaries->condense($workspaceId, $content, $language, $bookmark->title ?? $bookmark->url, $bookmark->url),
         );
 
-        $response = $this->model->prompt(WorkspaceId::fromString($bookmark->workspaceId), new DigestAgent($prompt->instructions()), $prompt->message());
+        $response = $this->model->prompt($workspaceId, new DigestAgent($prompt->instructions()), $prompt->message());
 
         try {
             $digest = Digest::fromModelOutput($response->toArray());

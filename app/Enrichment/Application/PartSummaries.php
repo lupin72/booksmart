@@ -2,9 +2,11 @@
 
 namespace App\Enrichment\Application;
 
+use App\Bookmarking\Application\ProcessingStepFailed;
 use App\Enrichment\Domain\ContentParts;
 use App\Enrichment\Domain\PartSummaryPrompt;
 use App\Enrichment\Infrastructure\Ai\PartSummaryAgent;
+use App\Identity\Domain\WorkspaceId;
 use Illuminate\Contracts\Config\Repository as Config;
 
 /**
@@ -18,12 +20,18 @@ final readonly class PartSummaries
     /** Rounds of summarising before what is left is cut to fit. */
     private const int MAX_ROUNDS = 3;
 
-    public function __construct(private Config $config) {}
+    public function __construct(
+        private Config $config,
+        private EnrichmentModel $model,
+    ) {}
 
     /**
-     * The Content itself when it fits, else the summaries of its parts.
+     * The Content itself when it fits, else the summaries of its parts,
+     * written by the Workspace's Enrichment provider (EnrichmentModel).
+     *
+     * @throws ProcessingStepFailed
      */
-    public function condense(string $content, string $workspaceLanguage, string $title, string $url): string
+    public function condense(WorkspaceId $workspaceId, string $content, string $workspaceLanguage, string $title, string $url): string
     {
         $max = $this->config->integer('booksmart.enrichment.max_content_characters');
 
@@ -35,11 +43,7 @@ final readonly class PartSummaries
             foreach ($parts as $i => $part) {
                 $prompt = new PartSummaryPrompt($workspaceLanguage, $title, $url, $i + 1, $count, $part);
 
-                $summary = trim(new PartSummaryAgent($prompt->instructions())->prompt(
-                    $prompt->message(),
-                    provider: $this->configured('booksmart.enrichment.provider'),
-                    model: $this->configured('booksmart.enrichment.model'),
-                )->text);
+                $summary = $this->model->text($workspaceId, new PartSummaryAgent($prompt->instructions()), $prompt->message());
 
                 $summaries[] = 'Part '.($i + 1)." of {$count}:\n{$summary}";
             }
@@ -49,15 +53,5 @@ final readonly class PartSummaries
         }
 
         return mb_substr($content, 0, $max);
-    }
-
-    /**
-     * A configured name, or null (the config/ai.php default) when it is unset or empty.
-     */
-    private function configured(string $key): ?string
-    {
-        $value = $this->config->get($key);
-
-        return is_string($value) && $value !== '' ? $value : null;
     }
 }

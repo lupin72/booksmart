@@ -5,6 +5,7 @@ use App\Enrichment\Infrastructure\Ai\PartSummaryAgent;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Ai\Contracts\Providers\TextProvider;
 use Laravel\Ai\Prompts\AgentPrompt;
 
 const LONG_ARTICLE_URL = 'https://fieldnotes.example/2026/05/four-seasons';
@@ -68,6 +69,33 @@ test('Content too long for one model call is summarised in parts, and the Digest
     DigestAgent::assertPrompted(fn (AgentPrompt $prompt) => str_contains($prompt->prompt, 'Summary of part 1 of 4.')
         && str_contains($prompt->prompt, 'Summary of part 4 of 4.')
         && ! str_contains($prompt->prompt, 'the garden asks for patience'));
+});
+
+test("part summaries use the Workspace's Provider Credentials, like the Digest", function () {
+    config(['booksmart.enrichment.max_content_characters' => 700, 'booksmart.enrichment.provider' => 'claude-code']);
+    serveLongArticle();
+    $this->actingAs(User::factory()->create());
+    $this->put(route('provider-credentials.update', 'anthropic'), ['key' => 'sk-ant-workspace-key']);
+
+    $used = [];
+    PartSummaryAgent::fake(function ($prompt, $attachments, TextProvider $provider) use (&$used) {
+        $used[] = [$provider->driver(), $provider->providerCredentials()['key'] ?? null];
+
+        return 'A part summary.';
+    })->preventStrayPrompts();
+    DigestAgent::fake([[
+        'summary' => 'A year in the garden.',
+        'key_points' => ['Patience'],
+        'suggested_tags' => ['gardening', 'seasons', 'nature'],
+        'content_type' => 'article',
+        'estimated_minutes' => 3,
+    ]])->preventStrayPrompts();
+
+    $show = $this->post(route('bookmarks.store'), ['url' => LONG_ARTICLE_URL])->headers->get('Location');
+    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
+
+    $this->get($show)->assertInertia(fn (Assert $page) => $page->where('bookmark.processing.state', 'ready'));
+    expect($used)->toBe(array_fill(0, 4, ['anthropic', 'sk-ant-workspace-key']));
 });
 
 test('Content that fits one model call is sent whole, without part summaries', function () {
