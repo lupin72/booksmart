@@ -37,11 +37,17 @@ return [
     | retried "tries" times in all, waiting "backoff" seconds between tries,
     | then the Bookmark is Failed at that step.
     |
+    | A Workspace has at most "concurrency_per_workspace" Bookmarks in active
+    | Processing (Extracting or Enriching) at once; the others stay Pending
+    | and start, longest waiting first, as slots free up, so one Workspace's
+    | backlog never holds up another Workspace's Processing.
+    |
     */
 
     'processing' => [
         'tries' => (int) env('BOOKSMART_PROCESSING_TRIES', 3),
         'backoff' => [10, 60],
+        'concurrency_per_workspace' => (int) env('BOOKSMART_PROCESSING_CONCURRENCY_PER_WORKSPACE', 3),
     ],
 
     /*
@@ -124,10 +130,11 @@ return [
     | "fallback_provider" (e.g. "anthropic") to keep going when that provider
     | is rate limited. A Workspace's own Provider Credentials always take
     | precedence; on the SaaS they are the only credentials used (ADR-0003)
-    | and "claude-code" is refused at boot. "language" is the Workspace Language every Digest is written
-    | in until Workspaces choose their own. Content longer than
-    | "max_content_characters" (what fits one model call) is summarised in
-    | parts, and the Digest is written from the summaries of the parts.
+    | and "claude-code" is refused at boot. "language" is the Workspace Language of a Workspace whose Owner has not
+    | chosen one. Content longer than "max_content_characters" (what fits one
+    | model call) is summarised in parts, and the Digest is written from the
+    | summaries of the parts. A Template has at most "max_custom_fields"
+    | Custom Fields.
     |
     */
 
@@ -138,6 +145,7 @@ return [
         'fallback_model' => env('BOOKSMART_ENRICHMENT_FALLBACK_MODEL'),
         'language' => env('BOOKSMART_WORKSPACE_LANGUAGE', 'en'),
         'max_content_characters' => (int) env('BOOKSMART_ENRICHMENT_MAX_CONTENT_CHARACTERS', 120_000),
+        'max_custom_fields' => (int) env('BOOKSMART_MAX_CUSTOM_FIELDS', 5),
     ],
 
     /*

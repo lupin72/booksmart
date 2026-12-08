@@ -38,7 +38,14 @@ export type Digest = {
     estimatedMinutes: number;
     language: string;
     templateVersion: number;
+    currentTemplateVersion: number;
+    outOfDate: boolean;
+    customFields: DigestCustomField[];
 };
+
+export type DigestCustomField =
+    | { name: string; type: 'text'; value: string }
+    | { name: string; type: 'list'; value: string[] };
 
 export type OriginalFile = {
     filename: string;

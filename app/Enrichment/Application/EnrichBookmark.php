@@ -60,10 +60,10 @@ final class EnrichBookmark extends ProcessingStepListener
             content: $this->partSummaries->condense($workspaceId, $content, $language, $bookmark->title ?? $bookmark->url, $bookmark->url),
         );
 
-        $response = $this->model->prompt($workspaceId, new DigestAgent($prompt->instructions()), $prompt->message());
+        $response = $this->model->prompt($workspaceId, new DigestAgent($prompt->instructions(), $template->customFields), $prompt->message());
 
         try {
-            $digest = Digest::fromModelOutput($response->toArray());
+            $digest = Digest::fromModelOutput($response->toArray(), $template->customFields);
         } catch (InvalidArgumentException) {
             throw new ProcessingStepFailed('The AI model did not answer with a valid Digest.');
         }
@@ -74,7 +74,7 @@ final class EnrichBookmark extends ProcessingStepListener
             $digest = $digest->withEstimatedMinutes((int) ceil($seconds / 60));
         }
 
-        $this->digests->put($bookmark->workspaceId, $bookmark->id, $digest, $language, $template->version);
+        $this->digests->put($bookmark->workspaceId, $bookmark->id, $digest, $language, $template);
 
         $steps->completeEnrichment($bookmark->id, $digest->suggestedTags, $template->version);
     }
