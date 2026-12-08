@@ -140,4 +140,26 @@ return [
         'max_content_characters' => (int) env('BOOKSMART_ENRICHMENT_MAX_CONTENT_CHARACTERS', 120_000),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | PDF Bookmarks
+    |--------------------------------------------------------------------------
+    |
+    | A PDF's text is extracted with poppler's pdftotext (and its metadata
+    | with pdfinfo); the original file is kept on "disk" (a disk of
+    | config/filesystems.php, local or S3) for the Workspace's Members to
+    | download. PDFs over "max_bytes" are refused before they are downloaded
+    | when the server announces their size, otherwise as soon as the limit
+    | is passed. A PDF served from an address without a .pdf extension is
+    | only recognised once fetched, within the "fetch.max_bytes" limit.
+    |
+    */
+
+    'pdf' => [
+        'max_bytes' => (int) env('BOOKSMART_PDF_MAX_BYTES', 50 * 1024 * 1024),
+        'disk' => env('BOOKSMART_FILES_DISK', env('FILESYSTEM_DISK', 'local')),
+        'timeout' => (int) env('BOOKSMART_PDF_TIMEOUT', 120),
+        'max_pages' => (int) env('BOOKSMART_PDF_MAX_PAGES', 2000),
+    ],
+
 ];

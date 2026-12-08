@@ -38,3 +38,10 @@ export type Digest = {
     language: string;
     templateVersion: number;
 };
+
+export type OriginalFile = {
+    filename: string;
+    mediaType: string;
+    sizeBytes: number;
+    pageCount: number | null;
+};

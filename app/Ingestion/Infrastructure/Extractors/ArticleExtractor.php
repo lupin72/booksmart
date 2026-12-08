@@ -19,14 +19,15 @@ use ValueError;
 /**
  * The generic extractor: fetches the page and reduces it to its readable
  * text and metadata with Readability. Lowest priority, claims every URL, so
- * any more specific extractor (PDF, video, a Plugin's site) goes first.
+ * any more specific extractor (PDF, video, a Plugin's site) goes first. An
+ * address that turns out to serve a PDF is handed to the PdfExtractor.
  */
 final readonly class ArticleExtractor implements ContentExtractor
 {
     /** Shorter text is navigation or an error page, not an article. */
     private const int MIN_TEXT_LENGTH = 100;
 
-    public function __construct(private GuardedHttpClient $http) {}
+    public function __construct(private GuardedHttpClient $http, private PdfExtractor $pdfs) {}
 
     public function priority(): int
     {
@@ -41,6 +42,11 @@ final readonly class ArticleExtractor implements ContentExtractor
     public function extract(ExtractionRequest $request): ExtractedContent
     {
         $response = $this->http->get($request->url);
+
+        if (PdfExtractor::isPdf($response)) {
+            return $this->pdfs->fromResponse($request, $response);
+        }
+
         $mediaType = strtolower(trim(explode(';', $response->header('Content-Type') ?? 'text/html')[0]));
 
         if (! in_array($mediaType, ['text/html', 'application/xhtml+xml'], true)) {
