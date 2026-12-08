@@ -10,6 +10,7 @@ use App\Enrichment\Read\Digests;
 use App\Http\Requests\CaptureBookmarkRequest;
 use App\Identity\CurrentWorkspace;
 use App\Ingestion\Read\Contents;
+use App\Ingestion\Read\Originals;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -37,13 +38,14 @@ class BookmarkController extends Controller
             ->with('status', $result->alreadyCaptured ? 'already-captured' : null);
     }
 
-    public function show(string $bookmark, CurrentWorkspace $workspace, BookmarkDetails $details, Contents $contents, Digests $digests): Response
+    public function show(string $bookmark, CurrentWorkspace $workspace, BookmarkDetails $details, Contents $contents, Digests $digests, Originals $originals): Response
     {
         $workspaceId = $workspace->id();
 
         return Inertia::render('bookmarks/show', [
             'bookmark' => $details->find($workspaceId, $bookmark) ?? throw new NotFoundHttpException,
             'content' => $contents->find($workspaceId, $bookmark),
+            'original' => $originals->find($workspaceId, $bookmark),
             'digest' => $digests->find($workspaceId, $bookmark),
             'status' => session('status'),
         ]);

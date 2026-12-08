@@ -5,6 +5,7 @@ namespace App\Ingestion\Infrastructure\Http;
 use Booksmart\Contracts\Http\FetchedResponse;
 use Booksmart\Contracts\Http\FetchFailed;
 use Booksmart\Contracts\Http\GuardedHttpClient;
+use Booksmart\Contracts\Http\ResponseTooLarge;
 use GuzzleHttp\Handler\CurlHandler;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
@@ -133,7 +134,7 @@ final readonly class SsrfGuardedHttpClient implements GuardedHttpClient
 
     private function readLimited(Response $response, int $maxBytes): string
     {
-        $tooLarge = new FetchFailed('The page is larger than the '.Number::fileSize($maxBytes).' limit.');
+        $tooLarge = new ResponseTooLarge('The page is larger than the '.Number::fileSize($maxBytes).' limit.', $maxBytes);
 
         if ((int) $response->header('Content-Length') > $maxBytes) {
             throw $tooLarge;

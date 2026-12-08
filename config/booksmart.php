@@ -50,11 +50,17 @@ return [
     | retried "tries" times in all, waiting "backoff" seconds between tries,
     | then the Bookmark is Failed at that step.
     |
+    | A Workspace has at most "concurrency_per_workspace" Bookmarks in active
+    | Processing (Extracting or Enriching) at once; the others stay Pending
+    | and start, longest waiting first, as slots free up, so one Workspace's
+    | backlog never holds up another Workspace's Processing.
+    |
     */
 
     'processing' => [
         'tries' => (int) env('BOOKSMART_PROCESSING_TRIES', 3),
         'backoff' => [10, 60],
+        'concurrency_per_workspace' => (int) env('BOOKSMART_PROCESSING_CONCURRENCY_PER_WORKSPACE', 3),
     ],
 
     /*
@@ -140,10 +146,11 @@ return [
     | "fallback_provider" (e.g. "anthropic") to keep going when that provider
     | is rate limited. A Workspace's own Provider Credentials always take
     | precedence; on the SaaS they are the only credentials used (ADR-0003)
-    | and "claude-code" is refused at boot. "language" is the Workspace Language every Digest is written
-    | in until Workspaces choose their own. Content longer than
-    | "max_content_characters" (what fits one model call) is summarised in
-    | parts, and the Digest is written from the summaries of the parts.
+    | and "claude-code" is refused at boot. "language" is the Workspace Language of a Workspace whose Owner has not
+    | chosen one. Content longer than "max_content_characters" (what fits one
+    | model call) is summarised in parts, and the Digest is written from the
+    | summaries of the parts. A Template has at most "max_custom_fields"
+    | Custom Fields.
     |
     */
 
@@ -154,6 +161,29 @@ return [
         'fallback_model' => env('BOOKSMART_ENRICHMENT_FALLBACK_MODEL'),
         'language' => env('BOOKSMART_WORKSPACE_LANGUAGE', 'en'),
         'max_content_characters' => (int) env('BOOKSMART_ENRICHMENT_MAX_CONTENT_CHARACTERS', 120_000),
+        'max_custom_fields' => (int) env('BOOKSMART_MAX_CUSTOM_FIELDS', 5),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | PDF Bookmarks
+    |--------------------------------------------------------------------------
+    |
+    | A PDF's text is extracted with poppler's pdftotext (and its metadata
+    | with pdfinfo); the original file is kept on "disk" (a disk of
+    | config/filesystems.php, local or S3) for the Workspace's Members to
+    | download. PDFs over "max_bytes" are refused before they are downloaded
+    | when the server announces their size, otherwise as soon as the limit
+    | is passed. A PDF served from an address without a .pdf extension is
+    | only recognised once fetched, within the "fetch.max_bytes" limit.
+    |
+    */
+
+    'pdf' => [
+        'max_bytes' => (int) env('BOOKSMART_PDF_MAX_BYTES', 50 * 1024 * 1024),
+        'disk' => env('BOOKSMART_FILES_DISK', env('FILESYSTEM_DISK', 'local')),
+        'timeout' => (int) env('BOOKSMART_PDF_TIMEOUT', 120),
+        'max_pages' => (int) env('BOOKSMART_PDF_MAX_PAGES', 2000),
     ],
 
 ];

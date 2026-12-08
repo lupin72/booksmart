@@ -187,6 +187,24 @@ test('downloading and transcribing run on the media queue, apart from the Proces
     );
 });
 
+test("each chunk's transcription is Usage of the Extracting step, next to the Enrichment call", function () {
+    fakeMediaTools(recordingMetadata(), chunks: 3);
+    fakeTranscriber(['So, why are pages so heavy?', 'Because every team adds one more script.', 'Set a budget and keep it.']);
+    DigestAgent::fake([videoDigestOutput()])->preventStrayPrompts();
+    $this->actingAs(User::factory()->create());
+
+    $this->post(route('bookmarks.store'), ['url' => VIDEO_URL]);
+    drainQueue();
+
+    $this->get(route('usage.index'))->assertInertia(fn (Assert $page) => $page
+        ->has('steps', 2)
+        ->where('steps.0.step', 'enriching')
+        ->where('steps.0.calls', 1)
+        ->where('steps.1.step', 'extracting')
+        ->where('steps.1.calls', 3)
+    );
+});
+
 test('a recording longer than the maximum duration fails before anything is downloaded', function () {
     config(['booksmart.media.max_duration_seconds' => 3 * 3600]);
     fakeMediaTools(recordingMetadata(['duration' => 4 * 3600 + 20 * 60]), chunks: 25);

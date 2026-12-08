@@ -8,24 +8,32 @@ import {
 } from '@/components/processing-badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { index, reprocess, retry } from '@/routes/bookmarks';
-import type { BookmarkDetail, Digest } from '@/types';
+import {
+    index,
+    original as originalFile,
+    reprocess,
+    retry,
+} from '@/routes/bookmarks';
+import type { BookmarkDetail, Digest, OriginalFile } from '@/types';
 
 export default function BookmarkShow({
     bookmark,
     content,
     digest,
+    original,
     status,
 }: {
     bookmark: BookmarkDetail;
     content: string | null;
     digest: Digest | null;
+    original: OriginalFile | null;
     status: string | null;
 }) {
     useProcessingPoll(isProcessing(bookmark.processing), [
         'bookmark',
         'content',
         'digest',
+        'original',
     ]);
 
     const canReprocess = !isProcessing(bookmark.processing);
@@ -73,6 +81,15 @@ export default function BookmarkShow({
                         >
                             Open the original
                         </a>
+                        {original && (
+                            <a
+                                href={originalFile.url(bookmark.id)}
+                                download={original.filename}
+                                className="text-sm underline underline-offset-4"
+                            >
+                                Download PDF ({describeFile(original)})
+                            </a>
+                        )}
                         {canReprocess && (
                             <Button
                                 variant="outline"
@@ -108,6 +125,32 @@ export default function BookmarkShow({
                     </Alert>
                 )}
 
+                {digest?.outOfDate && (
+                    <Alert data-test="digest-out-of-date">
+                        <AlertTitle>Written with an older Template</AlertTitle>
+                        <AlertDescription>
+                            <p>
+                                This Digest comes from version{' '}
+                                {digest.templateVersion} of the Template; the
+                                current version is{' '}
+                                {digest.currentTemplateVersion}.
+                            </p>
+                            {canReprocess && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="mt-2"
+                                    onClick={() =>
+                                        router.post(reprocess.url(bookmark.id))
+                                    }
+                                >
+                                    Reprocess with new Template
+                                </Button>
+                            )}
+                        </AlertDescription>
+                    </Alert>
+                )}
+
                 {digest && (
                     <section className="space-y-3">
                         <h2 className="font-medium">Digest</h2>
@@ -117,6 +160,30 @@ export default function BookmarkShow({
                                 <li key={point}>{point}</li>
                             ))}
                         </ul>
+                        {digest.customFields.length > 0 && (
+                            <dl className="space-y-3" data-test="custom-fields">
+                                {digest.customFields.map((field) => (
+                                    <div key={field.name} className="space-y-1">
+                                        <dt className="text-sm font-medium">
+                                            {field.name}
+                                        </dt>
+                                        <dd className="text-sm text-muted-foreground">
+                                            {field.type === 'list' ? (
+                                                <ul className="list-disc space-y-1 pl-5">
+                                                    {field.value.map((item) => (
+                                                        <li key={item}>
+                                                            {item}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            ) : (
+                                                field.value || '—'
+                                            )}
+                                        </dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        )}
                     </section>
                 )}
 
@@ -137,6 +204,17 @@ export default function BookmarkShow({
             </div>
         </>
     );
+}
+
+function describeFile(file: OriginalFile): string {
+    const size =
+        file.sizeBytes >= 1024 * 1024
+            ? `${(file.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+            : `${Math.max(1, Math.round(file.sizeBytes / 1024))} KB`;
+
+    return file.pageCount === null
+        ? size
+        : `${file.pageCount} ${file.pageCount === 1 ? 'page' : 'pages'}, ${size}`;
 }
 
 BookmarkShow.layout = {

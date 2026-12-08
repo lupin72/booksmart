@@ -104,6 +104,11 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
+      - name: Install PDF tools (poppler-utils)
+        run: |
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          pdftotext -v
+
       - name: Pest (unit, feature, browser)
         run: vendor/bin/pest --ci
 

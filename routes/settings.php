@@ -4,7 +4,10 @@ use App\Http\Controllers\Settings\InvitationController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\ProviderCredentialsController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\TemplateController;
+use App\Http\Controllers\Settings\UsageController;
 use App\Http\Controllers\Settings\WorkspaceMembersController;
+use Booksmart\Contracts\ContentType;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -39,9 +42,17 @@ Route::middleware(['auth', 'verified', 'owner'])->group(function () {
     Route::post('settings/invitations', [InvitationController::class, 'store'])->name('invitations.store');
     Route::delete('settings/invitations/{invitation}', [InvitationController::class, 'destroy'])->name('invitations.destroy');
 
+    Route::get('settings/templates', [TemplateController::class, 'index'])->name('templates.index');
+    Route::put('settings/templates/{contentType}', [TemplateController::class, 'update'])
+        ->whereIn('contentType', array_column(ContentType::cases(), 'value'))
+        ->name('templates.update');
+    Route::post('settings/templates/reprocess', [TemplateController::class, 'reprocess'])->name('templates.reprocess');
+    Route::put('settings/workspace-language', [TemplateController::class, 'updateLanguage'])->name('workspace-language.update');
     Route::get('settings/provider-credentials', [ProviderCredentialsController::class, 'index'])->name('provider-credentials.index');
     Route::put('settings/provider-credentials/{provider}', [ProviderCredentialsController::class, 'update'])->name('provider-credentials.update');
     Route::delete('settings/provider-credentials/{provider}', [ProviderCredentialsController::class, 'destroy'])->name('provider-credentials.destroy');
+
+    Route::get('settings/usage', [UsageController::class, 'index'])->name('usage.index');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

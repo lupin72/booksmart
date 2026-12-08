@@ -36,6 +36,8 @@ cp .env.example .env
 ./vendor/bin/sail npm run build
 ```
 
+The app container is built from `docker/8.4/Dockerfile` (Sail's PHP 8.4 runtime plus the tools Extraction runs, such as `pdftotext` from poppler-utils); after pulling a change to it, run `./vendor/bin/sail build --no-cache`.
+
 The app is now at <http://localhost> (or `http://localhost:$APP_PORT`). Mail sent by the app is caught by Mailpit at <http://localhost:8025>.
 
 Useful commands (add `alias sail='./vendor/bin/sail'` to your shell):

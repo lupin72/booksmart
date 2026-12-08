@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BookmarkController;
+use App\Http\Controllers\BookmarkOriginalController;
 use App\Http\Controllers\BookmarkProcessingController;
 use App\Http\Controllers\BookmarkTagController;
 use App\Http\Controllers\CurrentWorkspaceController;
@@ -15,6 +16,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');
     Route::post('bookmarks', [BookmarkController::class, 'store'])->name('bookmarks.store');
     Route::get('bookmarks/{bookmark}', [BookmarkController::class, 'show'])->name('bookmarks.show');
+    Route::get('bookmarks/{bookmark}/original', BookmarkOriginalController::class)->name('bookmarks.original');
     Route::post('bookmarks/{bookmark}/retry', [BookmarkProcessingController::class, 'retry'])->name('bookmarks.retry');
     Route::post('bookmarks/{bookmark}/reprocess', [BookmarkProcessingController::class, 'reprocess'])->name('bookmarks.reprocess');
     Route::post('bookmarks/{bookmark}/tags', [BookmarkTagController::class, 'store'])->name('bookmarks.tags.store');
