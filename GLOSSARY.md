@@ -20,6 +20,10 @@ _Avoid_: Admin (reserved for the Instance Admin)
 The first user of a self-hosted installation, who controls registration and invitations for the whole installation.
 _Avoid_: Superuser, root
 
+**Invitation**:
+An Owner's offer, sent by email, for someone to join a Workspace as Owner or Member; its link works once and expires.
+_Avoid_: Invite code, join request
+
 **Provider Credentials**:
 The AI provider keys a Workspace brings to pay for its own processing.
 _Avoid_: API keys, secrets, tokens

@@ -51,6 +51,13 @@ Processing (`Pending → Extracting → Enriching → Ready`, or `Failed(step, r
 - Isolation tests: build the other tenant with `Tests\Support\WorkspaceFixture::create()`, `remember()` the values you create in it (titles, URLs, tags...), then `expect($response or $queryResult)->toHideWorkspace($other)`. See `tests/Feature/Identity/WorkspaceSwitcherTest.php`.
 - `User::factory()` users get a personal Workspace (current, Owner), like a real sign-up.
 
+## Owner-only routes
+
+- Templates, Provider Credentials, Plugin settings, invitations, Members and Usage are Owner-only. Put their routes behind the `owner` middleware (`EnsureWorkspaceOwner`: Members get 403), or inside the `owner` group in `routes/settings.php`, and check `CurrentWorkspace::isOwner()` for anything shown conditionally.
+- Add every Owner-only route to the `owner-only routes` dataset in `tests/Feature/Identity/OwnerOnlyRoutesTest.php`, so each one is tested against a Member.
+- In the UI, show Owner-only links only when `currentWorkspace.role === 'owner'` (see `layouts/settings/layout.tsx`).
+- People join a Workspace by accepting an invitation (`/invitations/{token}`): it creates the account when needed, even with self-hosted registration closed. A Workspace always keeps at least one Owner (the aggregate refuses to remove or demote the last one).
+
 ## Plugins (ADR-0006, ADR-0007)
 
 `packages/contracts` (`booksmart/contracts`, MIT, strict semver) is the only public API for Plugins: extension points (`ContentExtractor`, `BookmarkSource`, `Transcriber`, `InputGuardrail`, `OutputGuardrail`), public domain events and the per-Workspace Plugin settings API. Nothing else in the core is public. The core itself is AGPL-3.0. First-party Plugins live in `packages/` as Composer path repositories.
