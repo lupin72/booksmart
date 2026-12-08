@@ -21,6 +21,7 @@ dataset('owner-only routes', [
     'Provider Credentials page' => fn () => ['get', route('provider-credentials.index'), []],
     'save Provider Credentials' => fn () => ['put', route('provider-credentials.update', 'anthropic'), ['key' => 'sk-member-key']],
     'remove Provider Credentials' => fn () => ['delete', route('provider-credentials.destroy', 'anthropic'), []],
+    'Usage page' => fn () => ['get', route('usage.index'), []],
 ]);
 
 /**
