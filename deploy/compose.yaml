@@ -101,7 +101,11 @@ services:
         networks:
             - booksmart
         healthcheck:
-            test: ['CMD-SHELL', 'pg_isready -q -d "$${POSTGRES_DB}" -U "$${POSTGRES_USER}"']
+            test:
+                [
+                    'CMD-SHELL',
+                    'pg_isready -q -d "$${POSTGRES_DB}" -U "$${POSTGRES_USER}"',
+                ]
             interval: 5s
             timeout: 5s
             retries: 20
@@ -140,7 +144,8 @@ services:
     ollama-models:
         image: 'ollama/ollama:${OLLAMA_VERSION:-latest}'
         profiles: ['ollama']
-        entrypoint: ['ollama', 'pull', '${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}']
+        entrypoint:
+            ['ollama', 'pull', '${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}']
         environment:
             OLLAMA_HOST: 'http://ollama:11434'
         networks:

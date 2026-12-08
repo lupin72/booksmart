@@ -6,15 +6,15 @@ Booksmart ships as one Docker image and a Docker Compose file. This guide takes 
 
 `deploy/compose.yaml` starts these services:
 
-| Service         | What it does                                                                                     |
-| --------------- | ------------------------------------------------------------------------------------------------ |
-| `app`           | The web app (FrankenPHP) on port `APP_PORT` (8000). Runs the database migrations when it starts. |
-| `horizon`       | Queue workers: the Processing steps, and the downloads and transcriptions of video and audio.     |
-| `scheduler`     | Runs scheduled tasks.                                                                             |
-| `reverb`        | WebSocket server for live Processing progress, on port `REVERB_PORT` (8080).                     |
-| `pgsql`         | PostgreSQL 18 with pgvector.                                                                      |
-| `redis`         | Queues and cache.                                                                                 |
-| `ollama`        | Optional (Compose profile `ollama`): local embeddings for Search.                                 |
+| Service     | What it does                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------ |
+| `app`       | The web app (FrankenPHP) on port `APP_PORT` (8000). Runs the database migrations when it starts. |
+| `horizon`   | Queue workers: the Processing steps, and the downloads and transcriptions of video and audio.    |
+| `scheduler` | Runs scheduled tasks.                                                                            |
+| `reverb`    | WebSocket server for live Processing progress, on port `REVERB_PORT` (8080).                     |
+| `pgsql`     | PostgreSQL 18 with pgvector.                                                                     |
+| `redis`     | Queues and cache.                                                                                |
+| `ollama`    | Optional (Compose profile `ollama`): local embeddings for Search.                                |
 
 `app`, `horizon`, `scheduler` and `reverb` run the same image (`ghcr.io/lupin72/booksmart`), which contains the tools the queue workers call: the Claude Code CLI (`claude`), `yt-dlp`, `ffmpeg` and `pdftotext`. They share one `storage` volume, so every worker sees the same media directory while a recording is transcribed.
 
@@ -69,20 +69,20 @@ You need Docker with Compose v2.24 or later, about 2 GB of free RAM (4 GB with O
 
 All settings are environment variables in `deploy/.env`; `deploy/.env.example` lists the common ones with their defaults. Apply changes with `docker compose up -d` (Compose recreates the containers whose settings changed).
 
-| Variable                                          | Default                    | Meaning                                                                                  |
-| ------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
-| `BOOKSMART_VERSION`                               | `latest`                   | Image tag. `latest` follows `main`; pin a version (e.g. `1.2.0`) for controlled upgrades. |
-| `APP_KEY`                                         | generated on first start   | Encryption key. Never change it once set, or stored Provider Credentials become unreadable. |
-| `APP_URL`, `APP_PORT`                             | `http://localhost:8000`, `8000` | Public address and the host port of the web app.                                     |
-| `TRUSTED_PROXIES`                                 | (none)                     | Proxies whose `X-Forwarded-*` headers are trusted: `*` or a list of addresses.            |
-| `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`       | `booksmart`                | PostgreSQL database and credentials, set when the `pgsql` volume is first created.        |
-| `MAIL_*`                                          | `MAIL_MAILER=log`          | Outgoing mail (invitations, verification, Instance Admin notices).                        |
-| `BOOKSMART_ENRICHMENT_*`, `CLAUDE_CODE_*`         | see below                  | Who writes the Digests.                                                                   |
-| `BOOKSMART_TRANSCRIPTION_PROVIDER`                | `openai`                   | Who transcribes video and audio (`openai` or `groq`).                                     |
-| `AI_DEFAULT_FOR_EMBEDDINGS`                       | `openai`                   | Who computes the embeddings for Search (`openai` or `ollama`).                            |
-| `BOOKSMART_MEDIA_MAX_DURATION_SECONDS`            | `10800` (3 h)              | Longest recording Booksmart transcribes.                                                  |
-| `HORIZON_MAX_PROCESSES`, `HORIZON_MEDIA_MAX_PROCESSES` | `10`, `4`             | Parallel Processing steps, and parallel downloads and transcriptions.                     |
-| `COMPOSE_PROFILES`                                | (none)                     | `ollama` starts the Ollama service with the others.                                       |
+| Variable                                               | Default                         | Meaning                                                                                     |
+| ------------------------------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------- |
+| `BOOKSMART_VERSION`                                    | `latest`                        | Image tag. `latest` follows `main`; pin a version (e.g. `1.2.0`) for controlled upgrades.   |
+| `APP_KEY`                                              | generated on first start        | Encryption key. Never change it once set, or stored Provider Credentials become unreadable. |
+| `APP_URL`, `APP_PORT`                                  | `http://localhost:8000`, `8000` | Public address and the host port of the web app.                                            |
+| `TRUSTED_PROXIES`                                      | (none)                          | Proxies whose `X-Forwarded-*` headers are trusted: `*` or a list of addresses.              |
+| `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`            | `booksmart`                     | PostgreSQL database and credentials, set when the `pgsql` volume is first created.          |
+| `MAIL_*`                                               | `MAIL_MAILER=log`               | Outgoing mail (invitations, verification, Instance Admin notices).                          |
+| `BOOKSMART_ENRICHMENT_*`, `CLAUDE_CODE_*`              | see below                       | Who writes the Digests.                                                                     |
+| `BOOKSMART_TRANSCRIPTION_PROVIDER`                     | `openai`                        | Who transcribes video and audio (`openai` or `groq`).                                       |
+| `AI_DEFAULT_FOR_EMBEDDINGS`                            | `openai`                        | Who computes the embeddings for Search (`openai` or `ollama`).                              |
+| `BOOKSMART_MEDIA_MAX_DURATION_SECONDS`                 | `10800` (3 h)                   | Longest recording Booksmart transcribes.                                                    |
+| `HORIZON_MAX_PROCESSES`, `HORIZON_MEDIA_MAX_PROCESSES` | `10`, `4`                       | Parallel Processing steps, and parallel downloads and transcriptions.                       |
+| `COMPOSE_PROFILES`                                     | (none)                          | `ollama` starts the Ollama service with the others.                                         |
 
 The image always runs as the self-hosted edition (`BOOKSMART_EDITION=self-hosted`).
 
@@ -111,11 +111,11 @@ MAIL_FROM_ADDRESS=booksmart@example.com
 
 Booksmart uses AI for three things, each configured on its own:
 
-| Task                          | Providers                                            | Setting                                   |
-| ----------------------------- | ---------------------------------------------------- | ----------------------------------------- |
-| Enrichment (Digests)          | Claude subscription (`claude-code`), `anthropic`, `openai`, ... | `BOOKSMART_ENRICHMENT_PROVIDER`  |
-| Transcription (video, audio)  | `openai`, `groq`                                      | `BOOKSMART_TRANSCRIPTION_PROVIDER`        |
-| Embeddings (Search)           | `openai`, `ollama`                                    | `AI_DEFAULT_FOR_EMBEDDINGS`               |
+| Task                         | Providers                                                       | Setting                            |
+| ---------------------------- | --------------------------------------------------------------- | ---------------------------------- |
+| Enrichment (Digests)         | Claude subscription (`claude-code`), `anthropic`, `openai`, ... | `BOOKSMART_ENRICHMENT_PROVIDER`    |
+| Transcription (video, audio) | `openai`, `groq`                                                | `BOOKSMART_TRANSCRIPTION_PROVIDER` |
+| Embeddings (Search)          | `openai`, `ollama`                                              | `AI_DEFAULT_FOR_EMBEDDINGS`        |
 
 Each provider needs its key in `.env`: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`. Owners can also save their Workspace's own Provider Credentials (Anthropic, OpenAI) under Settings; a Workspace's own credentials always take precedence over the instance's (ADR-0003).
 
@@ -186,12 +186,12 @@ Restore with `pg_restore --clean -d booksmart` inside the `pgsql` container and 
 
 ## Day-to-day commands
 
-| Task                         | Command                                                     |
-| ---------------------------- | ----------------------------------------------------------- |
-| Status                       | `docker compose ps`                                         |
-| Logs of a service            | `docker compose logs -f app` (or `horizon`, `scheduler`)    |
-| Artisan                      | `docker compose exec app php artisan ...`                   |
-| Queue status                 | `docker compose exec horizon php artisan horizon:status`    |
-| Failed jobs                  | `docker compose exec app php artisan queue:failed`          |
-| Stop / start                 | `docker compose stop` / `docker compose up -d`              |
-| Remove everything, data too  | `docker compose down -v`                                    |
+| Task                        | Command                                                  |
+| --------------------------- | -------------------------------------------------------- |
+| Status                      | `docker compose ps`                                      |
+| Logs of a service           | `docker compose logs -f app` (or `horizon`, `scheduler`) |
+| Artisan                     | `docker compose exec app php artisan ...`                |
+| Queue status                | `docker compose exec horizon php artisan horizon:status` |
+| Failed jobs                 | `docker compose exec app php artisan queue:failed`       |
+| Stop / start                | `docker compose stop` / `docker compose up -d`           |
+| Remove everything, data too | `docker compose down -v`                                 |
