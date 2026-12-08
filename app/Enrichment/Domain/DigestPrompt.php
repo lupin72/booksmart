@@ -54,7 +54,10 @@ final readonly class DigestPrompt
         return "<content>\n".self::neutraliseDelimiters($data)."\n</content>";
     }
 
-    private static function neutraliseDelimiters(string $text): string
+    /**
+     * The text with every <content> or </content> tag in it made harmless.
+     */
+    public static function neutraliseDelimiters(string $text): string
     {
         return (string) preg_replace('#<(/?)\s*content\s*>#i', '‹$1content›', $text);
     }

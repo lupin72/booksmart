@@ -15,8 +15,8 @@ use App\Enrichment\Infrastructure\Ai\DigestAgent;
 use App\Enrichment\Infrastructure\DigestStore;
 use App\Identity\Domain\WorkspaceId;
 use App\Ingestion\Read\Contents;
+use App\Ingestion\Read\Recordings;
 use Booksmart\Contracts\ContentType;
-use Illuminate\Contracts\Config\Repository as Config;
 use InvalidArgumentException;
 
 /**
@@ -32,7 +32,8 @@ final class EnrichBookmark extends ProcessingStepListener
         private readonly WorkspaceTags $tags,
         private readonly DigestStore $digests,
         private readonly EnrichmentModel $model,
-        private readonly Config $config,
+        private readonly PartSummaries $partSummaries,
+        private readonly Recordings $recordings,
     ) {}
 
     protected function step(): ProcessingStep
@@ -48,21 +49,29 @@ final class EnrichBookmark extends ProcessingStepListener
         $template = $this->templates->current($bookmark->workspaceId, $bookmark->contentType ?? ContentType::Article);
         $language = $this->templates->workspaceLanguage($bookmark->workspaceId);
 
+        $workspaceId = WorkspaceId::fromString($bookmark->workspaceId);
+
         $prompt = new DigestPrompt(
             template: $template,
             workspaceLanguage: $language,
             workspaceTags: $this->tags->of($bookmark->workspaceId),
             title: $bookmark->title ?? $bookmark->url,
             url: $bookmark->url,
-            content: mb_substr($content, 0, $this->config->integer('booksmart.enrichment.max_content_characters')),
+            content: $this->partSummaries->condense($workspaceId, $content, $language, $bookmark->title ?? $bookmark->url, $bookmark->url),
         );
 
-        $response = $this->model->prompt(WorkspaceId::fromString($bookmark->workspaceId), new DigestAgent($prompt->instructions()), $prompt->message());
+        $response = $this->model->prompt($workspaceId, new DigestAgent($prompt->instructions()), $prompt->message());
 
         try {
             $digest = Digest::fromModelOutput($response->toArray());
         } catch (InvalidArgumentException) {
             throw new ProcessingStepFailed('The AI model did not answer with a valid Digest.');
+        }
+
+        $seconds = $this->recordings->durationSeconds($bookmark->workspaceId, $bookmark->id);
+
+        if ($seconds !== null) {
+            $digest = $digest->withEstimatedMinutes((int) ceil($seconds / 60));
         }
 
         $this->digests->put($bookmark->workspaceId, $bookmark->id, $digest, $language, $template->version);

@@ -51,13 +51,31 @@ final readonly class EnrichmentModel
      */
     public function prompt(WorkspaceId $workspaceId, Agent&HasStructuredOutput $agent, string $message): StructuredAgentResponse
     {
+        return $this->structured($this->run($workspaceId, $agent, $message));
+    }
+
+    /**
+     * Prompts an Agent that answers in plain text, e.g. a part summary.
+     *
+     * @throws ProcessingStepFailed
+     */
+    public function text(WorkspaceId $workspaceId, Agent $agent, string $message): string
+    {
+        return trim($this->run($workspaceId, $agent, $message)->text);
+    }
+
+    /**
+     * @throws ProcessingStepFailed
+     */
+    private function run(WorkspaceId $workspaceId, Agent $agent, string $message): AgentResponse
+    {
         $attempts = $this->attemptsFor($workspaceId);
 
         foreach ($attempts as $index => [$provider, $model]) {
             $isLast = $index === array_key_last($attempts);
 
             try {
-                return $this->structured($agent->prompt($message, provider: $provider, model: $model));
+                return $agent->prompt($message, provider: $provider, model: $model);
             } catch (InvalidTokenException $e) {
                 $this->events->dispatch(new SubscriptionTokenRejected($e->provider, $e->getMessage()));
 
