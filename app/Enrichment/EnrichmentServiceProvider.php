@@ -4,6 +4,7 @@ namespace App\Enrichment;
 
 use App\Enrichment\Application\EnrichBookmark;
 use App\Enrichment\Domain\Templates;
+use App\Enrichment\Infrastructure\Ai\ClaudeSubscriptionPolicy;
 use App\Enrichment\Infrastructure\DatabaseTemplates;
 use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Booksmart\Contracts\Events\ContentExtracted;
@@ -22,8 +23,10 @@ class EnrichmentServiceProvider extends ServiceProvider
         Templates::class => DatabaseTemplates::class,
     ];
 
-    public function boot(): void
+    public function boot(ClaudeSubscriptionPolicy $subscription): void
     {
+        $subscription->ensureAllowed();
+
         Event::listen([ContentExtracted::class, BookmarkProcessingResumed::class], EnrichBookmark::class);
     }
 }

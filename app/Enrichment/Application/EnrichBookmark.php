@@ -13,6 +13,7 @@ use App\Enrichment\Domain\DigestPrompt;
 use App\Enrichment\Domain\Templates;
 use App\Enrichment\Infrastructure\Ai\DigestAgent;
 use App\Enrichment\Infrastructure\DigestStore;
+use App\Identity\Domain\WorkspaceId;
 use App\Ingestion\Read\Contents;
 use Booksmart\Contracts\ContentType;
 use Illuminate\Contracts\Config\Repository as Config;
@@ -30,6 +31,7 @@ final class EnrichBookmark extends ProcessingStepListener
         private readonly Templates $templates,
         private readonly WorkspaceTags $tags,
         private readonly DigestStore $digests,
+        private readonly EnrichmentModel $model,
         private readonly Config $config,
     ) {}
 
@@ -55,11 +57,7 @@ final class EnrichBookmark extends ProcessingStepListener
             content: mb_substr($content, 0, $this->config->integer('booksmart.enrichment.max_content_characters')),
         );
 
-        $response = new DigestAgent($prompt->instructions(), $template->customFields)->prompt(
-            $prompt->message(),
-            provider: $this->configured('booksmart.enrichment.provider'),
-            model: $this->configured('booksmart.enrichment.model'),
-        );
+        $response = $this->model->prompt(WorkspaceId::fromString($bookmark->workspaceId), new DigestAgent($prompt->instructions(), $template->customFields), $prompt->message());
 
         try {
             $digest = Digest::fromModelOutput($response->toArray(), $template->customFields);
@@ -70,15 +68,5 @@ final class EnrichBookmark extends ProcessingStepListener
         $this->digests->put($bookmark->workspaceId, $bookmark->id, $digest, $language, $template);
 
         $steps->completeEnrichment($bookmark->id, $digest->suggestedTags, $template->version);
-    }
-
-    /**
-     * A configured name, or null (the config/ai.php default) when it is unset or empty.
-     */
-    private function configured(string $key): ?string
-    {
-        $value = $this->config->get($key);
-
-        return is_string($value) && $value !== '' ? $value : null;
     }
 }

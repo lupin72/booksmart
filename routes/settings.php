@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\InvitationController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\ProviderCredentialsController;
 use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\TemplateController;
 use App\Http\Controllers\Settings\WorkspaceMembersController;
@@ -46,6 +47,9 @@ Route::middleware(['auth', 'verified', 'owner'])->group(function () {
         ->name('templates.update');
     Route::post('settings/templates/reprocess', [TemplateController::class, 'reprocess'])->name('templates.reprocess');
     Route::put('settings/workspace-language', [TemplateController::class, 'updateLanguage'])->name('workspace-language.update');
+    Route::get('settings/provider-credentials', [ProviderCredentialsController::class, 'index'])->name('provider-credentials.index');
+    Route::put('settings/provider-credentials/{provider}', [ProviderCredentialsController::class, 'update'])->name('provider-credentials.update');
+    Route::delete('settings/provider-credentials/{provider}', [ProviderCredentialsController::class, 'destroy'])->name('provider-credentials.destroy');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {
