@@ -1,0 +1,50 @@
+# Booksmart project guidelines
+
+Booksmart saves links (articles, PDFs, videos, social posts), extracts their Content, writes a Digest with AI and indexes them for hybrid Search. Read these before changing code:
+
+- `GLOSSARY.md`: the domain language. Use its terms in class, method, route, table and test names (Bookmark, Capture, Workspace, Member, Processing, Digest, Chunk, ...) and avoid the words it lists under _Avoid_.
+- `docs/adr/`: architecture decisions. Read the ADRs that touch the area you work in; do not contradict one without writing a new ADR.
+
+## Development environment
+
+Everything runs in containers through Laravel Sail (PHP 8.4, Node, PostgreSQL + pgvector, Redis). Never run `php`, `composer`, `npm` or `artisan` on the host: use `vendor/bin/sail artisan ...`, `vendor/bin/sail composer ...`, `vendor/bin/sail npm ...`, `vendor/bin/sail test`.
+
+## Bounded contexts (ADR-0005)
+
+The core is split into five bounded contexts. They talk to each other only through domain events; no context reads or writes another context's tables or models.
+
+- **Bookmarking**: Capture, the Bookmark aggregate, Canonical URL uniqueness, tags (User Tag vs Suggested Tag), Notes, favourites, read state, Reprocess.
+- **Ingestion**: Extraction of Content (articles, PDFs, Transcripts of audio/video, social posts) through `ContentExtractor` implementations and the guarded HTTP client.
+- **Enrichment**: the Digest (summary, key points, Suggested Tags, Content Type, estimated time, Custom Fields) from the Workspace's Template, plus Guardrails and Usage records.
+- **Search**: Chunks, embeddings (pgvector) and full-text vectors, merged with reciprocal-rank fusion; always scoped to one Workspace.
+- **Identity/Tenancy**: users, Workspaces, Members (Owner or Member), Instance Admin, invitations, Provider Credentials (ADR-0002).
+
+Processing (`Pending → Extracting → Enriching → Ready`, or `Failed(step, reason)`) is driven by events: each step is an idempotent queued job triggered by the previous step's domain event, not a fixed job chain.
+
+## Write side and read side (ADR-0005)
+
+- **Writes** go through aggregates (Bookmark, Workspace): plain PHP classes with no Eloquent or framework dependency, loaded and saved by repositories. Invariants live in the aggregate, not in controllers, models or jobs.
+- **Reads** (lists, Bookmark detail, Search, Usage) query the database directly and return DTOs / Inertia resources. They never load aggregates.
+
+## Plugins (ADR-0006, ADR-0007)
+
+`packages/contracts` (`booksmart/contracts`, MIT, strict semver) is the only public API for Plugins: extension points (`ContentExtractor`, `BookmarkSource`, `Transcriber`, `InputGuardrail`, `OutputGuardrail`), public domain events and the per-Workspace Plugin settings API. Nothing else in the core is public. The core itself is AGPL-3.0. First-party Plugins live in `packages/` as Composer path repositories.
+
+## Testing rules (ADR-0011)
+
+- Pest 4. Feature and browser tests (`tests/Feature`, `tests/Browser`) run against real PostgreSQL with pgvector (the `testing` database), never SQLite.
+- Test through the public entry points only: HTTP API, Inertia routes and console commands. Assert what a user or Plugin author can observe (responses, Inertia props, Bookmark state, Search results, files, events delivered to a Plugin).
+- Never mock repositories, aggregates, jobs or other internal code. Fake only the three outside boundaries: outbound HTTP (`Http::fake` with recorded fixtures), AI providers (`laravel/ai` fakes) and external processes (`Process::fake`).
+- Queues run synchronously in tests, so one test can go from Capture to Ready.
+- Every tenant-owned read route and Search gets a test proving another Workspace's data is hidden.
+- Unit tests (`tests/Unit`) only for pure logic: the Processing state machine, Canonical URL normalisation, User Tag preservation on Reprocess, Chunking, rank fusion. No tautological tests.
+- Browser tests use the Pest browser plugin (Playwright); one per main user flow. Build assets first (`vendor/bin/sail npm run build`) and make sure `public/hot` does not exist.
+
+## Quality gates
+
+Before considering work done, all of these must pass:
+
+- `vendor/bin/sail test`
+- `vendor/bin/sail bin pint --test`
+- `vendor/bin/sail bin phpstan analyse --memory-limit=1G` (Larastan, level max; no baseline, no ignores)
+- `vendor/bin/sail npm run types:check` and `vendor/bin/sail npm run check`

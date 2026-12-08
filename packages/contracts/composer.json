@@ -1,0 +1,20 @@
+{
+    "name": "booksmart/contracts",
+    "description": "Extension points and public domain events for Booksmart Plugins.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "booksmart",
+        "plugin",
+        "contracts"
+    ],
+    "require": {
+        "php": "^8.4"
+    },
+    "autoload": {
+        "psr-4": {
+            "Booksmart\\Contracts\\": "src/"
+        }
+    },
+    "minimum-stability": "stable"
+}
