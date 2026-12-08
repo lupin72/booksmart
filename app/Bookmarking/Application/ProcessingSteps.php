@@ -6,6 +6,8 @@ use App\Bookmarking\Domain\Bookmark;
 use App\Bookmarking\Domain\BookmarkId;
 use App\Bookmarking\Domain\BookmarkMetadata;
 use App\Bookmarking\Domain\BookmarkRepository;
+use App\Bookmarking\Domain\ProcessingLine;
+use App\Bookmarking\Domain\ProcessingState;
 use App\Bookmarking\Domain\ProcessingStep;
 use Illuminate\Contracts\Events\Dispatcher;
 
@@ -22,6 +24,7 @@ final readonly class ProcessingSteps
 {
     public function __construct(
         private BookmarkRepository $bookmarks,
+        private ProcessingLine $line,
         private Dispatcher $events,
     ) {}
 
@@ -38,8 +41,28 @@ final readonly class ProcessingSteps
             return null;
         }
 
-        $bookmark->startStep($step);
-        $this->save($bookmark);
+        if ($bookmark->processing()->state === ProcessingState::Pending) {
+            // Starting Processing takes one of the Workspace's slots; when
+            // none is free the Bookmark stays Pending and waits in line.
+            $started = $this->line->startOrWait(
+                $bookmark->workspaceId,
+                $bookmark->id,
+                self::concurrencyPerWorkspace(),
+                function () use ($bookmark, $step): void {
+                    $bookmark->startStep($step);
+                    $this->bookmarks->save($bookmark);
+                },
+            );
+
+            if (! $started) {
+                return null;
+            }
+
+            $this->dispatchEvents($bookmark);
+        } else {
+            $bookmark->startStep($step);
+            $this->save($bookmark);
+        }
 
         $metadata = $bookmark->metadata();
 
@@ -92,10 +115,23 @@ final readonly class ProcessingSteps
             ?? throw new \RuntimeException("Bookmark [{$bookmarkId}] does not exist.");
     }
 
+    /**
+     * How many Bookmarks of one Workspace may be in active Processing at once
+     * (config: booksmart.processing.concurrency_per_workspace).
+     */
+    public static function concurrencyPerWorkspace(): int
+    {
+        return max(1, config()->integer('booksmart.processing.concurrency_per_workspace', 3));
+    }
+
     private function save(Bookmark $bookmark): void
     {
         $this->bookmarks->save($bookmark);
+        $this->dispatchEvents($bookmark);
+    }
 
+    private function dispatchEvents(Bookmark $bookmark): void
+    {
         foreach ($bookmark->releaseEvents() as $event) {
             $this->events->dispatch($event);
         }

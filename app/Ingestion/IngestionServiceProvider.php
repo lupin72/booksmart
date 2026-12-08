@@ -2,6 +2,7 @@
 
 namespace App\Ingestion;
 
+use App\Bookmarking\Application\WaitingBookmarkLetIn;
 use App\Ingestion\Application\ContentExtractors;
 use App\Ingestion\Application\ExtractContent;
 use App\Ingestion\Application\Transcription\TranscriptReady;
@@ -103,7 +104,7 @@ class IngestionServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Event::listen([BookmarkCaptured::class, BookmarkProcessingResumed::class], ExtractContent::class);
+        Event::listen([BookmarkCaptured::class, BookmarkProcessingResumed::class, WaitingBookmarkLetIn::class], ExtractContent::class);
         Event::listen(TranscriptReady::class, ExtractContent::class);
     }
 }

@@ -37,11 +37,17 @@ return [
     | retried "tries" times in all, waiting "backoff" seconds between tries,
     | then the Bookmark is Failed at that step.
     |
+    | A Workspace has at most "concurrency_per_workspace" Bookmarks in active
+    | Processing (Extracting or Enriching) at once; the others stay Pending
+    | and start, longest waiting first, as slots free up, so one Workspace's
+    | backlog never holds up another Workspace's Processing.
+    |
     */
 
     'processing' => [
         'tries' => (int) env('BOOKSMART_PROCESSING_TRIES', 3),
         'backoff' => [10, 60],
+        'concurrency_per_workspace' => (int) env('BOOKSMART_PROCESSING_CONCURRENCY_PER_WORKSPACE', 3),
     ],
 
     /*
