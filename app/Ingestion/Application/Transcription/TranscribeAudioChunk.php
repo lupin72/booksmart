@@ -28,6 +28,7 @@ final class TranscribeAudioChunk implements ShouldQueue
         public readonly ?string $language,
     ) {
         $this->timeout = config()->integer('booksmart.transcription.timeout') + 30;
+        $this->onQueue(config()->string('booksmart.media.queue'));
     }
 
     public function handle(Transcriber $transcriber, AudioChunks $chunks): void
