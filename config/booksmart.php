@@ -70,9 +70,10 @@ return [
     |--------------------------------------------------------------------------
     |
     | "provider" and "model" name a provider of config/ai.php (null uses its
-    | default). "language" is the Workspace Language every Digest is written
-    | in until Workspaces choose their own. Content longer than
-    | "max_content_characters" is cut before it is sent to the model.
+    | default). "language" is the Workspace Language of a Workspace whose
+    | Owner has not chosen one. Content longer than "max_content_characters"
+    | is cut before it is sent to the model. A Template has at most
+    | "max_custom_fields" Custom Fields.
     |
     */
 
@@ -81,6 +82,7 @@ return [
         'model' => env('BOOKSMART_ENRICHMENT_MODEL'),
         'language' => env('BOOKSMART_WORKSPACE_LANGUAGE', 'en'),
         'max_content_characters' => (int) env('BOOKSMART_ENRICHMENT_MAX_CONTENT_CHARACTERS', 120_000),
+        'max_custom_fields' => (int) env('BOOKSMART_MAX_CUSTOM_FIELDS', 5),
     ],
 
 ];

@@ -4,7 +4,7 @@ namespace App\Enrichment;
 
 use App\Enrichment\Application\EnrichBookmark;
 use App\Enrichment\Domain\Templates;
-use App\Enrichment\Infrastructure\DefaultTemplates;
+use App\Enrichment\Infrastructure\DatabaseTemplates;
 use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Booksmart\Contracts\Events\ContentExtracted;
 use Illuminate\Support\Facades\Event;
@@ -19,7 +19,7 @@ class EnrichmentServiceProvider extends ServiceProvider
      * @var array<class-string, class-string>
      */
     public array $bindings = [
-        Templates::class => DefaultTemplates::class,
+        Templates::class => DatabaseTemplates::class,
     ];
 
     public function boot(): void

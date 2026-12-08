@@ -9,6 +9,7 @@ import { edit as editAppearance } from '@/routes/appearance';
 import { index as members } from '@/routes/members';
 import { edit } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
+import { index as templates } from '@/routes/templates';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
@@ -33,6 +34,11 @@ const ownerNavItems: NavItem[] = [
     {
         title: 'Members',
         href: members(),
+        icon: null,
+    },
+    {
+        title: 'Templates',
+        href: templates(),
         icon: null,
     },
 ];

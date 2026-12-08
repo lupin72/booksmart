@@ -108,6 +108,32 @@ export default function BookmarkShow({
                     </Alert>
                 )}
 
+                {digest?.outOfDate && (
+                    <Alert data-test="digest-out-of-date">
+                        <AlertTitle>Written with an older Template</AlertTitle>
+                        <AlertDescription>
+                            <p>
+                                This Digest comes from version{' '}
+                                {digest.templateVersion} of the Template; the
+                                current version is{' '}
+                                {digest.currentTemplateVersion}.
+                            </p>
+                            {canReprocess && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="mt-2"
+                                    onClick={() =>
+                                        router.post(reprocess.url(bookmark.id))
+                                    }
+                                >
+                                    Reprocess with new Template
+                                </Button>
+                            )}
+                        </AlertDescription>
+                    </Alert>
+                )}
+
                 {digest && (
                     <section className="space-y-3">
                         <h2 className="font-medium">Digest</h2>
@@ -117,6 +143,30 @@ export default function BookmarkShow({
                                 <li key={point}>{point}</li>
                             ))}
                         </ul>
+                        {digest.customFields.length > 0 && (
+                            <dl className="space-y-3" data-test="custom-fields">
+                                {digest.customFields.map((field) => (
+                                    <div key={field.name} className="space-y-1">
+                                        <dt className="text-sm font-medium">
+                                            {field.name}
+                                        </dt>
+                                        <dd className="text-sm text-muted-foreground">
+                                            {field.type === 'list' ? (
+                                                <ul className="list-disc space-y-1 pl-5">
+                                                    {field.value.map((item) => (
+                                                        <li key={item}>
+                                                            {item}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            ) : (
+                                                field.value || '—'
+                                            )}
+                                        </dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        )}
                     </section>
                 )}
 
