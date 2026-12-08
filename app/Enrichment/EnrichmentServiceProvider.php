@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Enrichment;
+
+use App\Enrichment\Application\EnrichBookmark;
+use App\Enrichment\Domain\Templates;
+use App\Enrichment\Infrastructure\DefaultTemplates;
+use Booksmart\Contracts\Events\ContentExtracted;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Wires the Enrichment bounded context and its Processing step.
+ */
+class EnrichmentServiceProvider extends ServiceProvider
+{
+    /**
+     * @var array<class-string, class-string>
+     */
+    public array $bindings = [
+        Templates::class => DefaultTemplates::class,
+    ];
+
+    public function boot(): void
+    {
+        Event::listen(ContentExtracted::class, EnrichBookmark::class);
+    }
+}

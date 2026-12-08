@@ -1,0 +1,129 @@
+import { Form, Head, Link } from '@inertiajs/react';
+import BookmarkController from '@/actions/App/Http/Controllers/BookmarkController';
+import Heading from '@/components/heading';
+import InputError from '@/components/input-error';
+import {
+    isProcessing,
+    ProcessingBadge,
+    useProcessingPoll,
+} from '@/components/processing-badge';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { index, show } from '@/routes/bookmarks';
+import type { BookmarkListItem } from '@/types';
+
+export default function BookmarksIndex({
+    bookmarks,
+}: {
+    bookmarks: BookmarkListItem[];
+}) {
+    useProcessingPoll(
+        bookmarks.some((bookmark) => isProcessing(bookmark.processing)),
+        ['bookmarks'],
+    );
+
+    return (
+        <>
+            <Head title="Bookmarks" />
+
+            <div className="flex h-full flex-1 flex-col gap-6 p-4">
+                <Heading
+                    title="Bookmarks"
+                    description="Paste a link: Booksmart reads, summarises and tags it in the background."
+                />
+
+                <Form
+                    {...BookmarkController.store.form()}
+                    resetOnSuccess
+                    className="flex flex-col gap-2 sm:flex-row sm:items-start"
+                >
+                    {({ processing, errors }) => (
+                        <>
+                            <div className="grid flex-1 gap-1">
+                                <Label htmlFor="url" className="sr-only">
+                                    Web address
+                                </Label>
+                                <Input
+                                    id="url"
+                                    name="url"
+                                    type="text"
+                                    inputMode="url"
+                                    placeholder="https://…"
+                                    autoComplete="off"
+                                    required
+                                />
+                                <InputError message={errors.url} />
+                            </div>
+                            <Button type="submit" disabled={processing}>
+                                Capture
+                            </Button>
+                        </>
+                    )}
+                </Form>
+
+                {bookmarks.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">
+                        No Bookmarks yet.
+                    </p>
+                ) : (
+                    <ul className="divide-y rounded-xl border">
+                        {bookmarks.map((bookmark) => (
+                            <li key={bookmark.id}>
+                                <Link
+                                    href={show(bookmark.id)}
+                                    className="flex items-start gap-4 p-4 hover:bg-accent/50"
+                                >
+                                    {bookmark.imageUrl && (
+                                        <img
+                                            src={bookmark.imageUrl}
+                                            alt=""
+                                            loading="lazy"
+                                            referrerPolicy="no-referrer"
+                                            className="hidden size-16 shrink-0 rounded-md object-cover sm:block"
+                                        />
+                                    )}
+                                    <div className="min-w-0 flex-1 space-y-1">
+                                        <div className="flex items-center gap-2">
+                                            <span className="truncate font-medium">
+                                                {bookmark.title ?? bookmark.url}
+                                            </span>
+                                            <ProcessingBadge
+                                                processing={bookmark.processing}
+                                            />
+                                        </div>
+                                        <p className="truncate text-sm text-muted-foreground">
+                                            {bookmark.url}
+                                        </p>
+                                        {bookmark.tags.length > 0 && (
+                                            <div className="flex flex-wrap gap-1">
+                                                {bookmark.tags.map((tag) => (
+                                                    <Badge
+                                                        key={tag}
+                                                        variant="outline"
+                                                    >
+                                                        {tag}
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                )}
+            </div>
+        </>
+    );
+}
+
+BookmarksIndex.layout = {
+    breadcrumbs: [
+        {
+            title: 'Bookmarks',
+            href: index(),
+        },
+    ],
+};

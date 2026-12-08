@@ -21,6 +21,17 @@ The core is split into five bounded contexts. They talk to each other only throu
 
 Processing (`Pending → Extracting → Enriching → Ready`, or `Failed(step, reason)`) is driven by events: each step is an idempotent queued job triggered by the previous step's domain event, not a fixed job chain.
 
+### Processing steps: where to plug in
+
+- **State machine**: `App\Bookmarking\Domain\Processing` (pure, unit-tested) with `ProcessingStep`, which knows each step's state, the state it starts from and the state it leads to. A new step is a new `ProcessingStep` case plus a `Bookmark::complete...()` method that records its event.
+- **Events**: public domain events live in `booksmart/contracts` (`Booksmart\Contracts\Events\*`: `BookmarkCaptured`, `ContentExtracted`, `BookmarkEnriched`, `BookmarkProcessingFailed`). The Bookmark aggregate records them; `CaptureBookmark` and `ProcessingSteps` dispatch them after saving. React to one with `Event::listen()` in your context's service provider; never edit another context's provider.
+- **A step job** extends `App\Bookmarking\Application\ProcessingStepListener` (a queued listener): implement `step()` and `perform($bookmark, $steps)`, end `perform()` with the matching `ProcessingSteps::complete...()`, and throw `ProcessingStepFailed('reason for the Member')` when retrying cannot help. The base class skips work that is not due (idempotency), retries other exceptions (`booksmart.processing.tries`/`backoff`) and then fails the step. Existing steps: `App\Ingestion\Application\ExtractContent` (on `BookmarkCaptured`) and `App\Enrichment\Application\EnrichBookmark` (on `ContentExtracted`). Work that is not a Processing state (e.g. indexing for Search, exports) is a plain listener of `BookmarkEnriched`.
+- **Extraction**: implement `Booksmart\Contracts\Ingestion\ContentExtractor` and tag it: `$this->app->tag([PdfExtractor::class], ContentExtractor::class)`. Extractors are asked by descending `priority()`; the generic `ArticleExtractor` has priority 0 and claims everything. Throw `ExtractionFailed('reason')` for a clear failure.
+- **Fetching**: always through `Booksmart\Contracts\Http\GuardedHttpClient` (SSRF checks after DNS and on every redirect, size/time/redirect limits from `config('booksmart.fetch')`). In tests DNS is faked by `Tests\Support\FakeDns` (`FakeDns::point('host', '10.0.0.5')`) and stray HTTP requests are refused.
+- **Enrichment**: the prompt is built by `App\Enrichment\Domain\DigestPrompt` (Content only in the message, inside `<content>` delimiters it cannot close; no tools on `DigestAgent`). Templates and the Workspace Language come from `App\Enrichment\Domain\Templates` (bound to `DefaultTemplates`, version 1, until Workspace Templates land).
+- **Detail page**: `BookmarkController@show` composes one read model per context (`BookmarkDetails`, `Contents`, `Digests`).
+- **Tests**: to observe Pending, set `config(['queue.default' => 'database'])` and run the worker with `$this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0])`; recorded pages live in `tests/Fixtures/articles/`. Serve them with `Http::fake([$url => fn () => Http::response(...)])` (a closure, so every request gets a fresh body).
+
 ## Write side and read side (ADR-0005)
 
 - **Writes** go through aggregates (Bookmark, Workspace): plain PHP classes with no Eloquent or framework dependency, loaded and saved by repositories. Invariants live in the aggregate, not in controllers, models or jobs.

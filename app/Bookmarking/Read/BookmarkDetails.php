@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Bookmarking\Read;
+
+use App\Identity\Domain\WorkspaceId;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Carbon;
+
+/**
+ * Read side (ADR-0005): one Bookmark of a Workspace, for its detail page.
+ */
+final readonly class BookmarkDetails
+{
+    public function __construct(private ConnectionInterface $db) {}
+
+    /**
+     * Null when the Bookmark does not exist or belongs to another Workspace.
+     */
+    public function find(WorkspaceId $workspaceId, string $bookmarkId): ?BookmarkDetail
+    {
+        if (! str($bookmarkId)->isUuid()) {
+            return null;
+        }
+
+        /** @var object{id: string, url: string, title: ?string, content_type: ?string, author: ?string, published_at: ?string, language: ?string, image_url: ?string, processing_state: string, failed_step: ?string, failure_reason: ?string, created_at: string}|null $row */
+        $row = $this->db->table('bookmarks')
+            ->where('workspace_id', $workspaceId->value)
+            ->where('id', $bookmarkId)
+            ->first(['id', 'url', 'title', 'content_type', 'author', 'published_at', 'language', 'image_url', 'processing_state', 'failed_step', 'failure_reason', 'created_at']);
+
+        if ($row === null) {
+            return null;
+        }
+
+        return new BookmarkDetail(
+            id: $row->id,
+            url: $row->url,
+            title: $row->title,
+            contentType: $row->content_type,
+            author: $row->author,
+            publishedAt: $row->published_at === null ? null : Carbon::parse($row->published_at)->toDateString(),
+            language: $row->language,
+            imageUrl: $row->image_url,
+            processing: new ProcessingView($row->processing_state, $row->failed_step, $row->failure_reason),
+            tags: BookmarkTags::of($this->db, $workspaceId, [$row->id])[$row->id] ?? [],
+            capturedAt: Carbon::parse($row->created_at)->toIso8601String(),
+        );
+    }
+}

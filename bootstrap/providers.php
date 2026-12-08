@@ -1,6 +1,9 @@
 <?php
 
+use App\Bookmarking\BookmarkingServiceProvider;
+use App\Enrichment\EnrichmentServiceProvider;
 use App\Identity\IdentityServiceProvider;
+use App\Ingestion\IngestionServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
 use App\Providers\HorizonServiceProvider;
@@ -10,4 +13,7 @@ return [
     FortifyServiceProvider::class,
     HorizonServiceProvider::class,
     IdentityServiceProvider::class,
+    BookmarkingServiceProvider::class,
+    IngestionServiceProvider::class,
+    EnrichmentServiceProvider::class,
 ];
