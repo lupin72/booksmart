@@ -2,6 +2,11 @@
 
 All notable changes to `booksmart/contracts`. The package follows [Semantic Versioning](https://semver.org); see the README for what counts as a breaking change.
 
+## 1.2.0 (2026-12-09)
+
+- Provided Content reaches Plugins: `Ingestion\ExtractionRequest` has a new optional `$providedContent` (the HTML the Bookmark was Captured with, from the browser extension, the API or an Import), so a Plugin's ContentExtractor can read it instead of fetching.
+- `Sources\SourceEntry` has a new optional `$providedContent`: a Source that holds an entry's Content (e.g. a post's text in a data archive) gives it as HTML, and it is kept as the Bookmark's Provided Content.
+
 ## 1.1.0 (2026-12-09)
 
 - Exports: `Exports\BookmarkExporter` (with `Exports\ExportFile`), declared in the new `Plugins\Extensions::$bookmarkExporters` (last constructor parameter, default `[]`); Owners download them from the Plugins settings page.

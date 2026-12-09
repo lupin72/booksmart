@@ -12,6 +12,7 @@ parameters:
         - packages/contracts/src/
         - packages/plugin-fixture/src/
         - packages/plugin-import/src/
+        - packages/plugin-social/src/
         - packages/plugin-export-markdown/src/
         - packages/plugin-export-markdown/database/
 

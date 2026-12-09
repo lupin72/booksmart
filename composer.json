@@ -25,6 +25,7 @@
         "booksmart/contracts": "^1.1",
         "booksmart/plugin-export-markdown": "*@dev",
         "booksmart/plugin-import": "*@dev",
+        "booksmart/plugin-social": "*@dev",
         "fivefilters/readability.php": "^4.0",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/ai": "^1.5",

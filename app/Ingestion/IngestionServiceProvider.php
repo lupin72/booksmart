@@ -2,6 +2,7 @@
 
 namespace App\Ingestion;
 
+use App\Bookmarking\Application\ImportedContent;
 use App\Bookmarking\Application\WaitingBookmarkLetIn;
 use App\Identity\Application\WorkspaceDeleting;
 use App\Identity\Read\EnabledPlugins;
@@ -11,6 +12,7 @@ use App\Ingestion\Application\ContentExtractors;
 use App\Ingestion\Application\ExtractContent;
 use App\Ingestion\Application\ForgetDeletedBookmark;
 use App\Ingestion\Application\ForgetWorkspaceFiles;
+use App\Ingestion\Application\KeepImportedContent;
 use App\Ingestion\Application\Transcription\Transcribers;
 use App\Ingestion\Application\Transcription\TranscriptReady;
 use App\Ingestion\Infrastructure\AiTranscriber;
@@ -50,6 +52,7 @@ class IngestionServiceProvider extends ServiceProvider
      */
     public array $bindings = [
         HostResolver::class => DnsHostResolver::class,
+        ImportedContent::class => KeepImportedContent::class,
     ];
 
     public function register(): void

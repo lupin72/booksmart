@@ -9,6 +9,7 @@ use App\Bookmarking\Application\ProcessingSteps;
 use App\Bookmarking\Domain\BookmarkMetadata;
 use App\Bookmarking\Domain\ProcessingStep;
 use App\Ingestion\Infrastructure\ContentStore;
+use App\Ingestion\Infrastructure\ProvidedContents;
 use Booksmart\Contracts\Http\FetchFailed;
 use Booksmart\Contracts\Ingestion\ExtractionFailed;
 use Booksmart\Contracts\Ingestion\ExtractionRequest;
@@ -23,6 +24,7 @@ final class ExtractContent extends ProcessingStepListener
     public function __construct(
         private readonly ContentExtractors $extractors,
         private readonly ContentStore $contents,
+        private readonly ProvidedContents $providedContents,
     ) {}
 
     protected function step(): ProcessingStep
@@ -32,7 +34,7 @@ final class ExtractContent extends ProcessingStepListener
 
     protected function perform(BookmarkUnderProcessing $bookmark, ProcessingSteps $steps): void
     {
-        $request = new ExtractionRequest($bookmark->id, $bookmark->workspaceId, $bookmark->url);
+        $request = new ExtractionRequest($bookmark->id, $bookmark->workspaceId, $bookmark->url, $this->providedContents->find($bookmark->id));
 
         try {
             $extracted = $this->extractors->for($request)->extract($request);

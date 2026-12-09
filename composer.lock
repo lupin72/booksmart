@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7cb761336954b1ed83d41989a84e2d4d",
+    "content-hash": "2b3ccc27030a263196d751db78ea2d0e",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -136,11 +136,11 @@
         },
         {
             "name": "booksmart/contracts",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "dist": {
                 "type": "path",
                 "url": "packages/contracts",
-                "reference": "4335800517cc2a6bc59f25c68b543a0c2f47f903"
+                "reference": "db4e0bbf5a2b9e6ca618b8995d38cf9bd4bfcb8d"
             },
             "require": {
                 "php": "^8.4"
@@ -234,6 +234,43 @@
                 "AGPL-3.0-only"
             ],
             "description": "Booksmart Plugin: Import browser bookmark exports (Netscape HTML) and Pocket exports.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "booksmart/plugin-social",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/plugin-social",
+                "reference": "150ec276f5354c5d8e4465f37fb1c9d47d060263"
+            },
+            "require": {
+                "booksmart/contracts": "^1.2",
+                "ext-dom": "*",
+                "ext-zip": "*",
+                "illuminate/support": "^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Booksmart\\Plugins\\Social\\SocialServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Booksmart\\Plugins\\Social\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-only"
+            ],
+            "description": "Booksmart Plugin: X and Instagram posts from oEmbed, and Imports of X and Instagram data archives.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -15202,7 +15239,8 @@
     "stability-flags": {
         "booksmart/plugin-export-markdown": 20,
         "booksmart/plugin-fixture": 20,
-        "booksmart/plugin-import": 20
+        "booksmart/plugin-import": 20,
+        "booksmart/plugin-social": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

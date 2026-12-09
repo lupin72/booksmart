@@ -2,6 +2,7 @@
 
 namespace App\Bookmarking\Application;
 
+use App\Bookmarking\Domain\BookmarkId;
 use App\Bookmarking\Domain\Import;
 use App\Bookmarking\Domain\ImportId;
 use App\Bookmarking\Domain\ImportRepository;
@@ -36,7 +37,7 @@ final class ContinueImport implements ShouldQueue
         $this->onQueue(config()->string('booksmart.imports.queue'));
     }
 
-    public function handle(ImportRepository $imports, BookmarkSources $sources, ImportFiles $files, CaptureBookmark $capture): void
+    public function handle(ImportRepository $imports, BookmarkSources $sources, ImportFiles $files, CaptureBookmark $capture, ImportedContent $importedContent): void
     {
         $import = $imports->find(ImportId::fromString($this->importId));
 
@@ -72,7 +73,15 @@ final class ContinueImport implements ShouldQueue
                 }
 
                 try {
-                    $result = $capture->handle($import->workspaceId, $entry->url, userTags: $entry->tags, read: $entry->read, importId: $import->id);
+                    $providedContent = $entry->providedContent !== null && $importedContent->fits($entry->providedContent) ? $entry->providedContent : null;
+                    $result = $capture->handle(
+                        $import->workspaceId,
+                        $entry->url,
+                        $providedContent === null ? null : fn (BookmarkId $id) => $importedContent->keep($import->workspaceId->value, $id->value, $providedContent),
+                        userTags: $entry->tags,
+                        read: $entry->read,
+                        importId: $import->id,
+                    );
                     $result->alreadyCaptured ? $import->entryAlreadySaved() : $import->entryCaptured();
                 } catch (InvalidUrl) {
                     $import->entryInvalid();
