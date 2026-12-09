@@ -8,6 +8,7 @@ use App\Http\Controllers\BookmarkProcessingController;
 use App\Http\Controllers\BookmarkTagController;
 use App\Http\Controllers\ConnectExtensionController;
 use App\Http\Controllers\CurrentWorkspaceController;
+use App\Http\Controllers\ImportController;
 use App\Http\Controllers\InvitationAcceptanceController;
 use App\Http\Controllers\QuickCaptureController;
 use App\Http\Controllers\SearchController;
@@ -40,6 +41,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('bookmarks/{bookmark}/tags/{tag}', [BookmarkTagController::class, 'destroy'])
         ->where('tag', '.+')
         ->name('bookmarks.tags.destroy');
+
+    Route::post('imports', [ImportController::class, 'store'])->name('imports.store');
 
     Route::get('search', SearchController::class)->name('search');
 

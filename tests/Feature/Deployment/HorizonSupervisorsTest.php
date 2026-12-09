@@ -32,7 +32,7 @@ function supervisorFor(string $queue): array
 test('the media queue has a supervisor that outlasts a full download and every chunk transcription', function () {
     $supervisor = supervisorFor(config()->string('booksmart.media.queue'));
     $download = new TranscribeRecording('bookmark', 'workspace', 'https://example.com/talk.mp3', 'en');
-    $chunk = new TranscribeAudioChunk('bookmark', 0, '/tmp/chunk-0.mp3', 'en');
+    $chunk = new TranscribeAudioChunk('bookmark', 'workspace', 0, '/tmp/chunk-0.mp3', 'en');
 
     expect($supervisor['timeout'])->toBeGreaterThanOrEqual(max($download->timeout, $chunk->timeout))
         ->and($supervisor['retry_after'])->toBeGreaterThan($supervisor['timeout']);

@@ -2,25 +2,28 @@
 
 namespace App\Enrichment\Application;
 
+use App\Identity\Read\EnabledPlugins;
+use App\Identity\Read\PluginExtension;
 use Booksmart\Contracts\Guardrails\DigestDraft;
 use Booksmart\Contracts\Guardrails\GuardrailContext;
 use Booksmart\Contracts\Guardrails\InputGuardrail;
 use Booksmart\Contracts\Guardrails\OutputGuardrail;
 
 /**
- * The input and output Guardrail chains around Enrichment (ADR-0009): every
- * InputGuardrail and OutputGuardrail tagged in the container (core and
- * Plugins), in the order they were tagged.
+ * The input and output Guardrail chains around Enrichment (ADR-0009): the
+ * core's InputGuardrails and OutputGuardrails (tagged in the container, in
+ * that order), then those of the Plugins the Bookmark's Workspace enabled.
  */
 final readonly class Guardrails
 {
     /**
-     * @param  list<InputGuardrail>  $input
-     * @param  list<OutputGuardrail>  $output
+     * @param  list<PluginExtension<InputGuardrail>>  $input
+     * @param  list<PluginExtension<OutputGuardrail>>  $output
      */
     public function __construct(
         private array $input,
         private array $output,
+        private EnabledPlugins $enabledPlugins,
     ) {}
 
     /**
@@ -30,7 +33,7 @@ final readonly class Guardrails
     {
         $reasons = [];
 
-        foreach ($this->input as $guardrail) {
+        foreach ($this->enabledPlugins->extensionsFor($this->input, $context->workspaceId) as $guardrail) {
             $check = $guardrail->check($content, $context);
             $content = $check->content;
 
@@ -50,7 +53,7 @@ final readonly class Guardrails
     {
         $reasons = [];
 
-        foreach ($this->output as $guardrail) {
+        foreach ($this->enabledPlugins->extensionsFor($this->output, $context->workspaceId) as $guardrail) {
             $check = $guardrail->check($digest, $content, $context);
 
             if ($check->invalidReason !== null) {

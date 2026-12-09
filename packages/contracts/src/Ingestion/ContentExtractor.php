@@ -7,9 +7,9 @@ use Booksmart\Contracts\Http\FetchFailed;
 /**
  * Turns a Bookmark's URL into Content and metadata (Extraction).
  *
- * Register an implementation by tagging it in your service provider:
- *
- *     $this->app->tag([MyExtractor::class], ContentExtractor::class);
+ * Declare an implementation in your Plugin's `Plugins\Extensions`
+ * (`contentExtractors: [MyExtractor::class]`). It is asked only for the
+ * Bookmarks of Workspaces that enabled the Plugin.
  *
  * Extractors are asked in descending `priority()` order and the first one
  * that `claims()` the URL extracts it. The core's generic article extractor

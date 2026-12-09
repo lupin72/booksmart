@@ -9,5 +9,7 @@ parameters:
         - config/
         - database/
         - routes/
+        - packages/contracts/src/
+        - packages/plugin-fixture/src/
 
     level: max

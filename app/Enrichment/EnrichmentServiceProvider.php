@@ -16,6 +16,9 @@ use App\Enrichment\Infrastructure\Guardrails\FlagInjectionPatterns;
 use App\Enrichment\Infrastructure\Guardrails\NoInstructionsAbsentFromContent;
 use App\Enrichment\Infrastructure\Guardrails\NoUrlsAbsentFromContent;
 use App\Enrichment\Infrastructure\Guardrails\StripHiddenText;
+use App\Identity\Read\EnabledPlugins;
+use App\Identity\Read\InstalledPlugins;
+use App\Identity\Read\PluginExtension;
 use Booksmart\Contracts\Events\BookmarkDeleted;
 use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Booksmart\Contracts\Events\ContentExtracted;
@@ -31,8 +34,8 @@ use LogicException;
 
 /**
  * Wires the Enrichment bounded context, its Processing step and the
- * Guardrail chains (the core's Guardrails are tagged here; Plugins tag
- * theirs the same way and run after them).
+ * Guardrail chains (the core's Guardrails are tagged here; Plugins declare
+ * theirs in their Extensions and they run after the core's).
  */
 class EnrichmentServiceProvider extends ServiceProvider
 {
@@ -54,10 +57,15 @@ class EnrichmentServiceProvider extends ServiceProvider
             ExpectedLength::class,
         ], OutputGuardrail::class);
 
-        $this->app->bind(Guardrails::class, fn (Application $app) => new Guardrails(
-            input: self::tagged($app, InputGuardrail::class),
-            output: self::tagged($app, OutputGuardrail::class),
-        ));
+        $this->app->bind(Guardrails::class, function (Application $app) {
+            $plugins = $app->make(InstalledPlugins::class);
+
+            return new Guardrails(
+                input: [...PluginExtension::ofCore(self::tagged($app, InputGuardrail::class)), ...$plugins->extensions(InputGuardrail::class)],
+                output: [...PluginExtension::ofCore(self::tagged($app, OutputGuardrail::class)), ...$plugins->extensions(OutputGuardrail::class)],
+                enabledPlugins: $app->make(EnabledPlugins::class),
+            );
+        });
     }
 
     public function boot(ClaudeSubscriptionPolicy $subscription): void

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Bookmarking\Application\BookmarkNotFound;
+use App\Bookmarking\Application\BookmarkSources;
 use App\Bookmarking\Application\CaptureBookmark;
 use App\Bookmarking\Application\DeleteBookmark;
 use App\Bookmarking\Domain\InvalidUrl;
@@ -24,7 +25,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class BookmarkController extends Controller
 {
-    public function index(Request $request, CurrentWorkspace $workspace, BookmarkList $bookmarks, WorkspaceTags $tags): Response
+    public function index(Request $request, CurrentWorkspace $workspace, BookmarkList $bookmarks, WorkspaceTags $tags, BookmarkSources $sources): Response
     {
         $filters = BookmarkFilters::fromInput($request->query());
 
@@ -32,6 +33,7 @@ class BookmarkController extends Controller
             'bookmarks' => $bookmarks->inWorkspace($workspace->id(), $filters),
             'filters' => $filters->toArray(),
             'filterChoices' => BookmarkFilters::choices($tags->alphabetical($workspace->id()->value)),
+            'importSources' => $sources->choicesIn($workspace->id()),
         ]);
     }
 

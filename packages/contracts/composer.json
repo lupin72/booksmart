@@ -2,6 +2,7 @@
     "name": "booksmart/contracts",
     "description": "Extension points and public domain events for Booksmart Plugins.",
     "type": "library",
+    "version": "1.0.0",
     "license": "MIT",
     "keywords": [
         "booksmart",

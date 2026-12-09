@@ -3,6 +3,7 @@
 use App\Bookmarking\BookmarkingServiceProvider;
 use App\Enrichment\EnrichmentServiceProvider;
 use App\Identity\IdentityServiceProvider;
+use App\Identity\PluginsServiceProvider;
 use App\Ingestion\IngestionServiceProvider;
 use App\Providers\AppServiceProvider;
 use App\Providers\FortifyServiceProvider;
@@ -14,6 +15,7 @@ return [
     FortifyServiceProvider::class,
     HorizonServiceProvider::class,
     IdentityServiceProvider::class,
+    PluginsServiceProvider::class,
     BookmarkingServiceProvider::class,
     IngestionServiceProvider::class,
     EnrichmentServiceProvider::class,

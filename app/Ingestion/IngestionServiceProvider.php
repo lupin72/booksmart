@@ -4,10 +4,14 @@ namespace App\Ingestion;
 
 use App\Bookmarking\Application\WaitingBookmarkLetIn;
 use App\Identity\Application\WorkspaceDeleting;
+use App\Identity\Read\EnabledPlugins;
+use App\Identity\Read\InstalledPlugins;
+use App\Identity\Read\PluginExtension;
 use App\Ingestion\Application\ContentExtractors;
 use App\Ingestion\Application\ExtractContent;
 use App\Ingestion\Application\ForgetDeletedBookmark;
 use App\Ingestion\Application\ForgetWorkspaceFiles;
+use App\Ingestion\Application\Transcription\Transcribers;
 use App\Ingestion\Application\Transcription\TranscriptReady;
 use App\Ingestion\Infrastructure\AiTranscriber;
 use App\Ingestion\Infrastructure\Extractors\ArticleExtractor;
@@ -36,8 +40,8 @@ use LogicException;
 
 /**
  * Wires the Ingestion bounded context: the guarded HTTP client, the
- * ContentExtractors (core ones are tagged here; Plugins tag theirs the same
- * way) and the Extraction step.
+ * ContentExtractors (core ones are tagged here; Plugins declare theirs in
+ * their Extensions), the Transcribers and the Extraction step.
  */
 class IngestionServiceProvider extends ServiceProvider
 {
@@ -46,7 +50,6 @@ class IngestionServiceProvider extends ServiceProvider
      */
     public array $bindings = [
         HostResolver::class => DnsHostResolver::class,
-        Transcriber::class => AiTranscriber::class,
     ];
 
     public function register(): void
@@ -76,8 +79,17 @@ class IngestionServiceProvider extends ServiceProvider
                 $extractors[] = $extractor;
             }
 
-            return new ContentExtractors($extractors);
+            return new ContentExtractors(
+                [...PluginExtension::ofCore($extractors), ...$app->make(InstalledPlugins::class)->extensions(ContentExtractor::class)],
+                $app->make(EnabledPlugins::class),
+            );
         });
+
+        $this->app->bind(Transcribers::class, fn (Application $app) => new Transcribers(
+            $app->make(AiTranscriber::class),
+            $app->make(InstalledPlugins::class)->extensions(Transcriber::class),
+            $app->make(EnabledPlugins::class),
+        ));
 
         $this->registerPdfExtraction();
     }

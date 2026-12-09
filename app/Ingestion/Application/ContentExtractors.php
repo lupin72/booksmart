@@ -2,26 +2,28 @@
 
 namespace App\Ingestion\Application;
 
+use App\Identity\Read\EnabledPlugins;
+use App\Identity\Read\PluginExtension;
 use Booksmart\Contracts\Ingestion\ContentExtractor;
 use Booksmart\Contracts\Ingestion\ExtractionFailed;
 use Booksmart\Contracts\Ingestion\ExtractionRequest;
 
 /**
- * Every ContentExtractor tagged in the container (core and Plugins), asked
- * in descending priority; the first that claims the URL extracts it.
+ * Every ContentExtractor of the core and of the Plugins the Bookmark's
+ * Workspace enabled, asked in descending priority; the first that claims
+ * the URL extracts it.
  */
 final readonly class ContentExtractors
 {
-    /** @var list<ContentExtractor> */
+    /** @var list<PluginExtension<ContentExtractor>> */
     private array $extractors;
 
     /**
-     * @param  iterable<ContentExtractor>  $extractors
+     * @param  list<PluginExtension<ContentExtractor>>  $extractors
      */
-    public function __construct(iterable $extractors)
+    public function __construct(array $extractors, private EnabledPlugins $enabledPlugins)
     {
-        $extractors = [...$extractors];
-        usort($extractors, fn (ContentExtractor $a, ContentExtractor $b) => $b->priority() <=> $a->priority());
+        usort($extractors, fn (PluginExtension $a, PluginExtension $b) => $b->extension->priority() <=> $a->extension->priority());
 
         $this->extractors = $extractors;
     }
@@ -31,7 +33,7 @@ final readonly class ContentExtractors
      */
     public function for(ExtractionRequest $request): ContentExtractor
     {
-        foreach ($this->extractors as $extractor) {
+        foreach ($this->enabledPlugins->extensionsFor($this->extractors, $request->workspaceId) as $extractor) {
             if ($extractor->claims($request)) {
                 return $extractor;
             }

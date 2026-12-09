@@ -340,3 +340,58 @@ test('a live stream is refused with a clear reason', function () {
         ->where('bookmark.processing.failureReason', 'Live streams cannot be transcribed. Save the recording once the stream has ended.')
     );
 });
+
+test("a Workspace's own transcription key transcribes its recordings", function () {
+    config(['booksmart.transcription.provider' => 'groq']);
+    fakeMediaTools(recordingMetadata(), chunks: 2);
+    $used = [];
+    Transcription::fake(function (TranscriptionPrompt $prompt) use (&$used) {
+        $used[] = [$prompt->provider->driver(), $prompt->provider->providerCredentials()['key'] ?? null];
+
+        return 'Said.';
+    })->preventStrayTranscriptions();
+    DigestAgent::fake([videoDigestOutput()]);
+    $this->actingAs(User::factory()->create());
+    $this->put(route('provider-credentials.update', 'groq'), ['key' => 'gsk-workspace-key']);
+
+    $show = $this->post(route('bookmarks.store'), ['url' => VIDEO_URL])->headers->get('Location');
+    drainQueue();
+
+    $this->get($show)->assertInertia(fn (Assert $page) => $page->where('bookmark.processing.state', 'ready'));
+    expect($used)->toBe([['groq', 'gsk-workspace-key'], ['groq', 'gsk-workspace-key']]);
+});
+
+test('on the SaaS a Workspace without transcription Provider Credentials fails at Extracting with a clear reason', function () {
+    config(['booksmart.edition' => 'saas', 'booksmart.transcription.provider' => 'groq']);
+    fakeMediaTools(recordingMetadata(), chunks: 2);
+    Transcription::fake()->preventStrayTranscriptions();
+    DigestAgent::fake()->preventStrayPrompts();
+    $this->actingAs(User::factory()->create());
+
+    $show = $this->post(route('bookmarks.store'), ['url' => VIDEO_URL])->headers->get('Location');
+    drainQueue();
+
+    $this->get($show)->assertInertia(fn (Assert $page) => $page
+        ->where('bookmark.processing.state', 'failed')
+        ->where('bookmark.processing.failedStep', 'extracting')
+        ->where('bookmark.processing.failureReason', 'This Workspace has no Provider Credentials for transcription. An Owner can add a Groq or OpenAI key in Settings → AI providers.')
+    );
+    Transcription::assertNothingGenerated();
+});
+
+test("a Plugin's Transcriber transcribes the recordings of the Workspaces that enabled it", function () {
+    fakeMediaTools(recordingMetadata(), chunks: 2);
+    Transcription::fake()->preventStrayTranscriptions();
+    DigestAgent::fake([videoDigestOutput()]);
+    $this->actingAs(User::factory()->create());
+    $this->put(route('plugins.enabled.update', 'fixture'), ['enabled' => true]);
+
+    $show = $this->post(route('bookmarks.store'), ['url' => VIDEO_URL])->headers->get('Location');
+    drainQueue();
+
+    $this->get($show)->assertInertia(fn (Assert $page) => $page
+        ->where('bookmark.processing.state', 'ready')
+        ->where('content', 'Heard by the fixture Plugin. Heard by the fixture Plugin.')
+    );
+    Transcription::assertNothingGenerated();
+});

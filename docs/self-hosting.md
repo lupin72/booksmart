@@ -161,6 +161,10 @@ OLLAMA_EMBEDDING_MODEL=nomic-embed-text
 
 `docker compose up -d` then also starts `ollama`, and `ollama-models` downloads the model once into the `ollama` volume and exits. To use an Ollama you already run elsewhere, leave the profile off and set `OLLAMA_URL=http://your-host:11434`.
 
+## Plugins
+
+Plugins are Composer packages; Laravel discovers them when they are installed, with no change to the core. The image contains the first-party Plugins of `packages/`. To add another one, build your own image from a checkout: `composer require vendor/booksmart-plugin`, then `docker compose build` (see below). Installed Plugins appear for Owners under Settings → Plugins, disabled until an Owner enables them for their Workspace; their settings are stored encrypted with `APP_KEY`.
+
 ## Upgrades
 
 ```bash

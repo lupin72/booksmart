@@ -88,7 +88,7 @@ final class TranscribeRecording implements ShouldBeUnique, ShouldQueue
         }
 
         Bus::batch(array_map(
-            fn (int $position) => new TranscribeAudioChunk($bookmarkId, $position, $files->chunk($bookmarkId, $position), $this->language),
+            fn (int $position) => new TranscribeAudioChunk($bookmarkId, $workspaceId, $position, $files->chunk($bookmarkId, $position), $this->language),
             $missing,
         ))
             ->name("Transcript of Bookmark {$bookmarkId}")
@@ -98,7 +98,9 @@ final class TranscribeRecording implements ShouldBeUnique, ShouldQueue
                 event(new TranscriptReady($bookmarkId, $workspaceId));
             })
             ->catch(static function (Batch $batch, ?Throwable $e) use ($bookmarkId) {
-                self::failExtraction($bookmarkId, 'Part of the recording could not be transcribed. Try again later.');
+                self::failExtraction($bookmarkId, $e instanceof ExtractionFailed
+                    ? $e->getMessage()
+                    : 'Part of the recording could not be transcribed. Try again later.');
             })
             ->dispatch();
     }

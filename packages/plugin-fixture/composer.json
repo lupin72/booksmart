@@ -1,0 +1,24 @@
+{
+    "name": "booksmart/plugin-fixture",
+    "description": "A Booksmart Plugin for tests: implements every extension point of booksmart/contracts.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.4",
+        "booksmart/contracts": "^1.0",
+        "illuminate/support": "^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Booksmart\\Plugins\\Fixture\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Booksmart\\Plugins\\Fixture\\FixtureServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable"
+}

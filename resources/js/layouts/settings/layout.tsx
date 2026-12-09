@@ -8,6 +8,7 @@ import { cn, toUrl } from '@/lib/utils';
 import { index as apiTokens } from '@/routes/api-tokens';
 import { edit as editAppearance } from '@/routes/appearance';
 import { index as members } from '@/routes/members';
+import { index as plugins } from '@/routes/plugins';
 import { edit } from '@/routes/profile';
 import { index as providerCredentials } from '@/routes/provider-credentials';
 import { show as quickCaptureSettings } from '@/routes/quick-capture-settings';
@@ -59,6 +60,11 @@ const ownerNavItems: NavItem[] = [
     {
         title: 'AI providers',
         href: providerCredentials(),
+        icon: null,
+    },
+    {
+        title: 'Plugins',
+        href: plugins(),
         icon: null,
     },
     {

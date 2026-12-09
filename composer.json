@@ -22,7 +22,7 @@
     "require": {
         "php": "^8.4",
         "beyondcode/laravel-ai-sdk-claude": "^0.1.0",
-        "booksmart/contracts": "*@dev",
+        "booksmart/contracts": "^1.0",
         "fivefilters/readability.php": "^4.0",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/ai": "^1.5",
@@ -36,6 +36,7 @@
         "laravel/wayfinder": "^0.1.14"
     },
     "require-dev": {
+        "booksmart/plugin-fixture": "*@dev",
         "fakerphp/faker": "^1.24",
         "larastan/larastan": "^3.9",
         "laravel/boost": "^2.11",

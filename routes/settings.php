@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Settings\ApiTokenController;
 use App\Http\Controllers\Settings\InvitationController;
+use App\Http\Controllers\Settings\PluginController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\ProviderCredentialsController;
 use App\Http\Controllers\Settings\QuickCaptureSettingsController;
@@ -62,6 +63,10 @@ Route::middleware(['auth', 'verified', 'owner'])->group(function () {
     Route::delete('settings/provider-credentials/{provider}', [ProviderCredentialsController::class, 'destroy'])->name('provider-credentials.destroy');
 
     Route::get('settings/usage', [UsageController::class, 'index'])->name('usage.index');
+
+    Route::get('settings/plugins', [PluginController::class, 'index'])->name('plugins.index');
+    Route::put('settings/plugins/{plugin}/enabled', [PluginController::class, 'updateEnabled'])->name('plugins.enabled.update');
+    Route::put('settings/plugins/{plugin}/settings', [PluginController::class, 'updateSettings'])->name('plugins.settings.update');
 
     Route::get('settings/workspace', [WorkspaceController::class, 'edit'])->name('workspace.edit');
     Route::delete('settings/workspace', [WorkspaceController::class, 'destroy'])->name('workspace.destroy');

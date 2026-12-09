@@ -267,4 +267,26 @@ return [
         'max_key_point_characters' => (int) env('BOOKSMART_GUARDRAILS_MAX_KEY_POINT_CHARACTERS', 400),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Plugins
+    |--------------------------------------------------------------------------
+    |
+    | Plugins are Composer packages discovered by Laravel (ADR-0006); Owners
+    | enable them per Workspace. Members Import files through the Sources of
+    | enabled Plugins, up to "imports.max_kilobytes" per file. On the SaaS edition only the Plugins whose
+    | ids are listed in "saas_allowed" (comma-separated) can be enabled;
+    | self-hosted installations offer every installed Plugin.
+    |
+    */
+
+    'imports' => [
+        // Largest file a Member may upload to Import, in kilobytes.
+        'max_kilobytes' => (int) env('BOOKSMART_IMPORT_MAX_KILOBYTES', 50 * 1024),
+    ],
+
+    'plugins' => [
+        'saas_allowed' => array_values(array_filter(array_map('trim', explode(',', (string) env('BOOKSMART_SAAS_PLUGINS', ''))))),
+    ],
+
 ];

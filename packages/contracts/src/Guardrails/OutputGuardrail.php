@@ -5,12 +5,12 @@ namespace Booksmart\Contracts\Guardrails;
 /**
  * A check on the Digest the AI model wrote, after Enrichment (ADR-0009).
  *
- * Register an implementation by tagging it in your service provider:
+ * Declare an implementation in your Plugin's `Plugins\Extensions`
+ * (`outputGuardrails: [MyGuardrail::class]`); it checks the Digests of
+ * Workspaces that enabled the Plugin.
  *
- *     $this->app->tag([MyGuardrail::class], OutputGuardrail::class);
- *
- * Output Guardrails run in the order they were tagged; the core's schema
- * check runs first, so later Guardrails see a Digest with every required
+ * Output Guardrails run after the core's, in the order declared; the core's
+ * schema check runs first, so later Guardrails see a Digest with every required
  * field. Return `OutputCheck::pass()`, `OutputCheck::flag()` to mark the
  * Bookmark Flagged with a reason (it stays usable), or
  * `OutputCheck::invalid()` when the Digest cannot be used at all: the model

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "37c355f3fff0c0a26d987a7ba69159d8",
+    "content-hash": "db8e845c428df0128bcea3c423dea417",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -136,11 +136,11 @@
         },
         {
             "name": "booksmart/contracts",
-            "version": "dev-main",
+            "version": "1.0.0",
             "dist": {
                 "type": "path",
                 "url": "packages/contracts",
-                "reference": "ab02ad8c0c813aeb7064855044c0e4c09b974269"
+                "reference": "213b98968c33369afc173e72636a1d540363c1ec"
             },
             "require": {
                 "php": "^8.4"
@@ -10946,6 +10946,41 @@
             "time": "2025-08-24T17:25:34+00:00"
         },
         {
+            "name": "booksmart/plugin-fixture",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/plugin-fixture",
+                "reference": "349f7e51ef0dbd8b58c0e4bcf3dc38324f87cfa4"
+            },
+            "require": {
+                "booksmart/contracts": "^1.0",
+                "illuminate/support": "^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Booksmart\\Plugins\\Fixture\\FixtureServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Booksmart\\Plugins\\Fixture\\": "src/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "description": "A Booksmart Plugin for tests: implements every extension point of booksmart/contracts.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
             "name": "brianium/paratest",
             "version": "v7.20.0",
             "source": {
@@ -15091,7 +15126,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "booksmart/contracts": 20
+        "booksmart/plugin-fixture": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,
@@ -15099,5 +15134,5 @@
         "php": "^8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }
