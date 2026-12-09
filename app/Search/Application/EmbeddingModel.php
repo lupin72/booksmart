@@ -52,13 +52,13 @@ final readonly class EmbeddingModel
      *
      * @throws EmbeddingsUnavailable
      */
-    public function embed(WorkspaceId|string $workspaceId, array $inputs): array
+    public function embed(WorkspaceId $workspaceId, array $inputs): array
     {
         if ($inputs === []) {
             return [];
         }
 
-        $provider = $this->providerFor(is_string($workspaceId) ? WorkspaceId::fromString($workspaceId) : $workspaceId);
+        $provider = $this->providerFor($workspaceId);
         $model = $this->name();
         $vectors = [];
 

@@ -16,7 +16,7 @@ final readonly class Originals
     /**
      * Null when the Bookmark has no stored original or belongs to another Workspace.
      */
-    public function find(WorkspaceId|string $workspaceId, string $bookmarkId): ?OriginalFile
+    public function find(WorkspaceId $workspaceId, string $bookmarkId): ?OriginalFile
     {
         if (! str($bookmarkId)->isUuid()) {
             return null;
@@ -24,7 +24,7 @@ final readonly class Originals
 
         /** @var object{disk: string, path: string, filename: string, media_type: string, size_bytes: int, page_count: ?int}|null $row */
         $row = $this->db->table('bookmark_originals')
-            ->where('workspace_id', (string) $workspaceId)
+            ->where('workspace_id', $workspaceId->value)
             ->where('bookmark_id', $bookmarkId)
             ->first(['disk', 'path', 'filename', 'media_type', 'size_bytes', 'page_count']);
 

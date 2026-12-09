@@ -2,6 +2,7 @@
 
 namespace App\Ingestion\Application;
 
+use App\Identity\Domain\WorkspaceId;
 use App\Identity\Read\EnabledPlugins;
 use App\Identity\Read\PluginExtension;
 use Booksmart\Contracts\Ingestion\ContentExtractor;
@@ -33,7 +34,7 @@ final readonly class ContentExtractors
      */
     public function for(ExtractionRequest $request): ContentExtractor
     {
-        foreach ($this->enabledPlugins->extensionsFor($this->extractors, $request->workspaceId) as $extractor) {
+        foreach ($this->enabledPlugins->extensionsFor($this->extractors, WorkspaceId::fromString($request->workspaceId)) as $extractor) {
             if ($extractor->claims($request)) {
                 return $extractor;
             }

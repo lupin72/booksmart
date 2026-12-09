@@ -51,7 +51,7 @@ final class EnrichBookmark extends ProcessingStepListener
 
     protected function perform(BookmarkUnderProcessing $bookmark, ProcessingSteps $steps): void
     {
-        $content = $this->contents->find($bookmark->workspaceId, $bookmark->id)
+        $content = $this->contents->find(WorkspaceId::fromString($bookmark->workspaceId), $bookmark->id)
             ?? throw new ProcessingStepFailed('The Bookmark has no Content to enrich.');
 
         $template = $this->templates->current($bookmark->workspaceId, $bookmark->contentType ?? ContentType::Article);

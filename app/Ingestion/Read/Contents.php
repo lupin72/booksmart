@@ -15,7 +15,7 @@ final readonly class Contents
     /**
      * Null when there is no Content yet or the Bookmark belongs to another Workspace.
      */
-    public function find(WorkspaceId|string $workspaceId, string $bookmarkId): ?string
+    public function find(WorkspaceId $workspaceId, string $bookmarkId): ?string
     {
         if (! str($bookmarkId)->isUuid()) {
             return null;
@@ -23,7 +23,7 @@ final readonly class Contents
 
         /** @var ?string $content */
         $content = $this->db->table('bookmark_contents')
-            ->where('workspace_id', (string) $workspaceId)
+            ->where('workspace_id', $workspaceId->value)
             ->where('bookmark_id', $bookmarkId)
             ->value('content');
 

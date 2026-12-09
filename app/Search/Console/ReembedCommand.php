@@ -2,6 +2,7 @@
 
 namespace App\Search\Console;
 
+use App\Identity\Domain\WorkspaceId;
 use App\Bookmarking\Application\ProcessingScope;
 use App\Search\Application\EmbeddingModel;
 use App\Search\Application\EmbeddingsUnavailable;
@@ -98,7 +99,7 @@ class ReembedCommand extends Command
             $inputs[] = SearchIndex::summaryText($document->title, $document->summary);
         }
 
-        $vectors = $embeddings->embed($workspaceId, $inputs);
+        $vectors = $embeddings->embed(WorkspaceId::fromString($workspaceId), $inputs);
 
         $db->transaction(function () use ($chunks, $document, $vectors, $index, $bookmarkId, $model): void {
             foreach ($chunks as $position => $chunk) {

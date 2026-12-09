@@ -16,10 +16,10 @@ final readonly class EnabledPlugins
         private WorkspacePluginRepository $workspacePlugins,
     ) {}
 
-    public function isEnabled(string $pluginId, WorkspaceId|string $workspaceId): bool
+    public function isEnabled(string $pluginId, WorkspaceId $workspaceId): bool
     {
         return $this->installed->isAvailable($pluginId)
-            && $this->workspacePlugins->isEnabled(is_string($workspaceId) ? WorkspaceId::fromString($workspaceId) : $workspaceId, $pluginId, $this->installed->isEnabledByDefault($pluginId));
+            && $this->workspacePlugins->isEnabled($workspaceId, $pluginId, $this->installed->isEnabledByDefault($pluginId));
     }
 
     /**
@@ -31,7 +31,7 @@ final readonly class EnabledPlugins
      * @param  list<PluginExtension<T>>  $extensions
      * @return list<T>
      */
-    public function extensionsFor(array $extensions, WorkspaceId|string $workspaceId): array
+    public function extensionsFor(array $extensions, WorkspaceId $workspaceId): array
     {
         $enabled = [];
         $running = [];

@@ -2,6 +2,7 @@
 
 namespace App\Ingestion\Application\Transcription;
 
+use App\Identity\Domain\WorkspaceId;
 use App\Identity\Read\EnabledPlugins;
 use App\Identity\Read\PluginExtension;
 use Booksmart\Contracts\Ingestion\Transcriber;
@@ -23,6 +24,6 @@ final readonly class Transcribers
 
     public function for(string $workspaceId): Transcriber
     {
-        return $this->enabledPlugins->extensionsFor($this->pluginTranscribers, $workspaceId)[0] ?? $this->core;
+        return $this->enabledPlugins->extensionsFor($this->pluginTranscribers, WorkspaceId::fromString($workspaceId))[0] ?? $this->core;
     }
 }

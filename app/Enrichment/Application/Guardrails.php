@@ -2,6 +2,7 @@
 
 namespace App\Enrichment\Application;
 
+use App\Identity\Domain\WorkspaceId;
 use App\Identity\Read\EnabledPlugins;
 use App\Identity\Read\PluginExtension;
 use Booksmart\Contracts\Guardrails\DigestDraft;
@@ -33,7 +34,7 @@ final readonly class Guardrails
     {
         $reasons = [];
 
-        foreach ($this->enabledPlugins->extensionsFor($this->input, $context->workspaceId) as $guardrail) {
+        foreach ($this->enabledPlugins->extensionsFor($this->input, WorkspaceId::fromString($context->workspaceId)) as $guardrail) {
             $check = $guardrail->check($content, $context);
             $content = $check->content;
 
@@ -53,7 +54,7 @@ final readonly class Guardrails
     {
         $reasons = [];
 
-        foreach ($this->enabledPlugins->extensionsFor($this->output, $context->workspaceId) as $guardrail) {
+        foreach ($this->enabledPlugins->extensionsFor($this->output, WorkspaceId::fromString($context->workspaceId)) as $guardrail) {
             $check = $guardrail->check($digest, $content, $context);
 
             if ($check->invalidReason !== null) {

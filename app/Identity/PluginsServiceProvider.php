@@ -2,6 +2,7 @@
 
 namespace App\Identity;
 
+use App\Identity\Domain\WorkspaceId;
 use App\Identity\Domain\WorkspacePluginRepository;
 use App\Identity\Infrastructure\DatabaseWorkspacePluginRepository;
 use App\Identity\Infrastructure\OnePluginSettings;
@@ -75,7 +76,7 @@ class PluginsServiceProvider extends ServiceProvider
         $pluginId = $plugin->id();
 
         return function (BookmarkEvent $payload) use ($pluginId, $event, $listener, $events): void {
-            if (! $this->app->make(EnabledPlugins::class)->isEnabled($pluginId, $payload->workspaceId)) {
+            if (! $this->app->make(EnabledPlugins::class)->isEnabled($pluginId, WorkspaceId::fromString($payload->workspaceId))) {
                 return;
             }
 
