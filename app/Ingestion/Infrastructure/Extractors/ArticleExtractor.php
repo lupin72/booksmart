@@ -2,6 +2,7 @@
 
 namespace App\Ingestion\Infrastructure\Extractors;
 
+use App\Ingestion\Infrastructure\ProvidedContents;
 use Booksmart\Contracts\ContentType;
 use Booksmart\Contracts\Http\GuardedHttpClient;
 use Booksmart\Contracts\Ingestion\ContentExtractor;
@@ -21,13 +22,14 @@ use ValueError;
  * text and metadata with Readability. Lowest priority, claims every URL, so
  * any more specific extractor (PDF, video, a Plugin's site) goes first. An
  * address that turns out to serve a PDF is handed to the PdfExtractor.
+ * A Bookmark captured with Provided Content is read from it, never fetched.
  */
 final readonly class ArticleExtractor implements ContentExtractor
 {
     /** Shorter text is navigation or an error page, not an article. */
     private const int MIN_TEXT_LENGTH = 100;
 
-    public function __construct(private GuardedHttpClient $http, private PdfExtractor $pdfs) {}
+    public function __construct(private GuardedHttpClient $http, private PdfExtractor $pdfs, private ProvidedContents $providedContents) {}
 
     public function priority(): int
     {
@@ -41,6 +43,12 @@ final readonly class ArticleExtractor implements ContentExtractor
 
     public function extract(ExtractionRequest $request): ExtractedContent
     {
+        $provided = $this->providedContents->find($request->bookmarkId);
+
+        if ($provided !== null) {
+            return $this->article($provided, 'text/html; charset=utf-8', $request->url);
+        }
+
         $response = $this->http->get($request->url);
 
         if (PdfExtractor::isPdf($response)) {
@@ -53,9 +61,14 @@ final readonly class ArticleExtractor implements ContentExtractor
             throw new ExtractionFailed("The address is not a web page (it serves {$mediaType}).");
         }
 
+        return $this->article($response->body, $response->header('Content-Type'), $response->url);
+    }
+
+    private function article(string $html, ?string $contentType, string $url): ExtractedContent
+    {
         try {
-            $article = new Readability(new Configuration(fixRelativeURLs: true, originalURL: $response->url))
-                ->parse($this->document($response->body, $response->header('Content-Type')));
+            $article = new Readability(new Configuration(fixRelativeURLs: true, originalURL: $url))
+                ->parse($this->document($html, $contentType));
         } catch (ParseException) {
             throw new ExtractionFailed('The page is empty or too large to read.');
         }
@@ -68,7 +81,7 @@ final readonly class ArticleExtractor implements ContentExtractor
 
         return new ExtractedContent(
             contentType: ContentType::Article,
-            title: trim($article->title) !== '' ? trim($article->title) : (string) parse_url($response->url, PHP_URL_HOST),
+            title: trim($article->title) !== '' ? trim($article->title) : (string) parse_url($url, PHP_URL_HOST),
             content: $text,
             author: $this->nonEmpty($article->byline),
             publishedAt: $this->date($article->publishedTime),

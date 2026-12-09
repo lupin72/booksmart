@@ -43,6 +43,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | API
+    |--------------------------------------------------------------------------
+    |
+    | The "connect extension" flow hands a Capture-only API Token to a browser
+    | extension by redirecting the Member's browser to the extension's own
+    | https address. Only hosts matching "connect_redirect_hosts" (Chrome's
+    | chromiumapp.org and Firefox's extensions.allizom.org identity hosts by
+    | default; "*" matches any subdomain label) ever receive a token.
+    |
+    */
+
+    'api' => [
+        'connect_redirect_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env(
+            'BOOKSMART_CONNECT_REDIRECT_HOSTS',
+            '*.chromiumapp.org,*.extensions.allizom.org',
+        ))))),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Processing
     |--------------------------------------------------------------------------
     |

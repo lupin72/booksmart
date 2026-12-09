@@ -6,6 +6,7 @@ use App\Http\Controllers\BookmarkNoteController;
 use App\Http\Controllers\BookmarkOriginalController;
 use App\Http\Controllers\BookmarkProcessingController;
 use App\Http\Controllers\BookmarkTagController;
+use App\Http\Controllers\ConnectExtensionController;
 use App\Http\Controllers\CurrentWorkspaceController;
 use App\Http\Controllers\InvitationAcceptanceController;
 use App\Http\Controllers\SearchController;
@@ -35,6 +36,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('search', SearchController::class)->name('search');
 
     Route::put('current-workspace', [CurrentWorkspaceController::class, 'update'])->name('current-workspace.update');
+
+    Route::get('connect-extension', [ConnectExtensionController::class, 'show'])->name('connect-extension.show');
+    Route::post('connect-extension', [ConnectExtensionController::class, 'approve'])->name('connect-extension.approve');
+    Route::post('connect-extension/deny', [ConnectExtensionController::class, 'deny'])->name('connect-extension.deny');
 });
 
 Route::get('invitations/{token}', [InvitationAcceptanceController::class, 'show'])->name('invitations.show');
