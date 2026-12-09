@@ -352,6 +352,7 @@ final class Bookmark
 
     /**
      * Retry: run again the step that failed, keeping what earlier steps did.
+     * The Bookmark is Pending until its Workspace has a free Processing slot.
      *
      * @throws InvalidProcessingTransition when the Bookmark is not Failed
      */

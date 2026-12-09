@@ -209,3 +209,66 @@ test('Reprocessing every out-of-date Digest waits in the same line', function ()
     runQueueUntilEmpty();
     expect(array_map(processingStateOf(...), $pages))->toBe(['ready', 'ready']);
 });
+
+test('Retry waits in line like any other Bookmark, then resumes at the step that failed', function () {
+    config(['booksmart.processing.concurrency_per_workspace' => 1]);
+    $digestFails = true;
+    DigestAgent::fake(function () use (&$digestFails) {
+        if ($digestFails) {
+            throw new RuntimeException('The provider is down.');
+        }
+
+        return digestInLine();
+    });
+    $this->actingAs(User::factory()->create());
+
+    $failed = captureInLine('https://fieldnotes.example/posts/1');
+    runQueueUntilEmpty();
+    expect(processingStateOf($failed))->toBe('failed');
+    $fetchesOfFailed = fn () => count(Http::recorded(fn ($request) => str_ends_with($request->url(), '/posts/1')));
+    $fetchedBefore = $fetchesOfFailed();
+
+    $digestFails = false;
+    $busy = captureInLine('https://fieldnotes.example/posts/2');
+    runNextJob();
+    expect(processingStateOf($busy))->toBe('enriching');
+
+    $this->post(route('bookmarks.retry', basename($failed)))->assertRedirect();
+    runNextJob(); // the other Bookmark is Enriched
+    runNextJob(); // the Retry finds the only slot taken
+    expect([processingStateOf($failed), processingStateOf($busy)])->toBe(['pending', 'indexing']);
+
+    runQueueUntilEmpty();
+    expect([processingStateOf($failed), processingStateOf($busy)])->toBe(['ready', 'ready'])
+        ->and($fetchesOfFailed())->toBe($fetchedBefore); // Extraction was not redone
+});
+
+test('a Bookmark stuck in a step after its worker died is Failed once stale, freeing its slot', function () {
+    config(['booksmart.processing.concurrency_per_workspace' => 1, 'booksmart.processing.stale_after_minutes' => 60]);
+    $this->actingAs(User::factory()->create());
+
+    $stuck = captureInLine('https://fieldnotes.example/posts/1');
+    $waiting = captureInLine('https://fieldnotes.example/posts/2');
+    runNextJob(); // the first is Extracted, its Enrichment queued
+    runNextJob(); // the second waits in line
+    $this->artisan('queue:clear', ['connection' => 'database', '--force' => true]); // the worker died with the Enrichment job
+
+    $this->travel(59)->minutes();
+    $this->artisan('booksmart:fail-stale-processing')->assertSuccessful();
+    expect([processingStateOf($stuck), processingStateOf($waiting)])->toBe(['enriching', 'pending']);
+
+    $this->travel(2)->minutes();
+    $this->artisan('booksmart:fail-stale-processing')->assertSuccessful();
+    runQueueUntilEmpty();
+
+    $this->get($stuck)->assertInertia(fn (Assert $page) => $page
+        ->where('bookmark.processing.state', 'failed')
+        ->where('bookmark.processing.failedStep', 'enriching')
+        ->where('bookmark.processing.failureReason', 'Processing stopped unexpectedly while enriching. Retry it.')
+    );
+    expect(processingStateOf($waiting))->toBe('ready');
+
+    $this->post(route('bookmarks.retry', basename($stuck)))->assertRedirect();
+    runQueueUntilEmpty();
+    expect(processingStateOf($stuck))->toBe('ready');
+});

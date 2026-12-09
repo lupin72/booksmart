@@ -46,7 +46,7 @@ final readonly class BroadcastProcessingChanges
             $event instanceof BookmarkEnriched => ProcessingStep::Enriching->leadsTo(),
             $event instanceof BookmarkIndexed => ProcessingStep::Indexing->leadsTo(),
             $event instanceof BookmarkProcessingFailed => ProcessingState::Failed,
-            $event instanceof BookmarkProcessingResumed => $event->reprocess ? ProcessingState::Pending : ProcessingStep::from($event->step)->state(),
+            $event instanceof BookmarkProcessingResumed => ProcessingState::Pending,
             default => null,
         };
 

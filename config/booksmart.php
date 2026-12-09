@@ -73,7 +73,8 @@ return [
     | A Workspace has at most "concurrency_per_workspace" Bookmarks in active
     | Processing (Extracting or Enriching) at once; the others stay Pending
     | and start, longest waiting first, as slots free up, so one Workspace's
-    | backlog never holds up another Workspace's Processing.
+    | backlog never holds up another Workspace's Processing. Retry waits in
+    | the same line.
     |
     */
 
@@ -81,6 +82,10 @@ return [
         'tries' => (int) env('BOOKSMART_PROCESSING_TRIES', 3),
         'backoff' => [10, 60],
         'concurrency_per_workspace' => (int) env('BOOKSMART_PROCESSING_CONCURRENCY_PER_WORKSPACE', 3),
+        // A Bookmark still in a step this long after its last change (e.g. its
+        // worker died) is Failed by booksmart:fail-stale-processing, freeing
+        // its slot. Longer than the longest recording takes to transcribe.
+        'stale_after_minutes' => (int) env('BOOKSMART_PROCESSING_STALE_AFTER_MINUTES', 360),
     ],
 
     /*

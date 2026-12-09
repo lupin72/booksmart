@@ -2,6 +2,7 @@
 
 namespace App\Search;
 
+use App\Bookmarking\Application\WaitingBookmarkLetIn;
 use App\Search\Application\IndexBookmark;
 use App\Search\Application\IndexNote;
 use App\Search\Console\ReembedCommand;
@@ -19,7 +20,7 @@ class SearchServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
-        Event::listen([BookmarkEnriched::class, BookmarkProcessingResumed::class], IndexBookmark::class);
+        Event::listen([BookmarkEnriched::class, BookmarkProcessingResumed::class, WaitingBookmarkLetIn::class], IndexBookmark::class);
         Event::listen(BookmarkNoteEdited::class, IndexNote::class);
 
         if ($this->app->runningInConsole()) {

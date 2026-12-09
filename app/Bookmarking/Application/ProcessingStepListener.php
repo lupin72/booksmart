@@ -12,9 +12,10 @@ use Throwable;
  * A Processing step: an idempotent queued listener of the event that
  * finishes the previous step (ADR-0005). Register it in its context's
  * service provider together with BookmarkProcessingResumed, which starts it
- * again on Retry or Reprocess, e.g.
- * `Event::listen([ContentExtracted::class, BookmarkProcessingResumed::class], EnrichBookmark::class)`.
- * A BookmarkProcessingResumed for another step is ignored.
+ * again on Retry or Reprocess, and WaitingBookmarkLetIn, which starts it when
+ * a Bookmark waiting for a Processing slot gets one, e.g.
+ * `Event::listen([ContentExtracted::class, BookmarkProcessingResumed::class, WaitingBookmarkLetIn::class], EnrichBookmark::class)`.
+ * Either event naming another step is ignored.
  *
  * The listener does nothing unless its step is due, so a duplicate or late
  * delivery is harmless. `perform()` does the work and calls the matching
@@ -31,9 +32,18 @@ abstract class ProcessingStepListener implements ShouldQueue
      */
     abstract protected function perform(BookmarkUnderProcessing $bookmark, ProcessingSteps $steps): void;
 
+    /**
+     * Not even queued for a BookmarkProcessingResumed or WaitingBookmarkLetIn
+     * that names another step.
+     */
+    public function shouldQueue(BookmarkEvent $event): bool
+    {
+        return ! $this->namesAnotherStep($event);
+    }
+
     public function handle(BookmarkEvent $event): void
     {
-        if ($event instanceof BookmarkProcessingResumed && $event->step !== $this->step()->value) {
+        if ($this->namesAnotherStep($event)) {
             return;
         }
 
@@ -68,6 +78,11 @@ abstract class ProcessingStepListener implements ShouldQueue
     {
         /** @var list<int> */
         return config()->array('booksmart.processing.backoff', [10, 60]);
+    }
+
+    private function namesAnotherStep(BookmarkEvent $event): bool
+    {
+        return ($event instanceof BookmarkProcessingResumed || $event instanceof WaitingBookmarkLetIn) && $event->step !== $this->step()->value;
     }
 
     public function failed(BookmarkEvent $event, Throwable $exception): void

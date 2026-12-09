@@ -8,6 +8,10 @@ use InvalidArgumentException;
  * The Processing state machine of a Bookmark:
  * Pending → Extracting → Enriching → Indexing → Ready, or Failed(step, reason) from the
  * step that was running. Immutable: every transition returns a new value.
+ *
+ * A Pending Bookmark either starts at the first step or, after Retry,
+ * resumes at the step that failed (`resumeAt`): either way it waits for a
+ * free Processing slot of its Workspace first.
  */
 final readonly class Processing
 {
@@ -15,6 +19,7 @@ final readonly class Processing
         public ProcessingState $state,
         public ?ProcessingStep $failedStep = null,
         public ?string $failureReason = null,
+        public ?ProcessingStep $resumeAt = null,
     ) {}
 
     public static function pending(): self
@@ -25,9 +30,22 @@ final readonly class Processing
     /**
      * Rebuild from storage. Only repositories call this.
      */
-    public static function reconstitute(ProcessingState $state, ?ProcessingStep $failedStep, ?string $failureReason): self
+    public static function reconstitute(ProcessingState $state, ?ProcessingStep $failedStep, ?string $failureReason, ?ProcessingStep $resumeAt = null): self
     {
-        return new self($state, $failedStep, $failureReason);
+        return new self($state, $failedStep, $failureReason, $resumeAt);
+    }
+
+    /**
+     * The step a Pending Bookmark starts with once it has a Processing slot:
+     * the first one, or the one Retry resumes. Null when it is not Pending.
+     */
+    public function stepToStart(): ?ProcessingStep
+    {
+        if ($this->state !== ProcessingState::Pending) {
+            return null;
+        }
+
+        return $this->resumeAt ?? ProcessingStep::first();
     }
 
     /**
@@ -36,6 +54,10 @@ final readonly class Processing
      */
     public function isDue(ProcessingStep $step): bool
     {
+        if ($this->state === ProcessingState::Pending) {
+            return $step === $this->stepToStart();
+        }
+
         return $this->state === $step->state() || $this->state === $step->startsFrom();
     }
 
@@ -59,7 +81,7 @@ final readonly class Processing
 
     public function fail(ProcessingStep $step, string $reason): self
     {
-        if ($this->state !== $step->state() && $this->state !== $step->startsFrom()) {
+        if (! $this->isDue($step)) {
             throw InvalidProcessingTransition::cannot('fail', $step, $this->state);
         }
 
@@ -71,9 +93,10 @@ final readonly class Processing
     }
 
     /**
-     * Retry: a Failed Bookmark goes back into the state of the step that
-     * failed, so that step (and only that step) is due again. The results of
-     * the earlier steps are kept.
+     * Retry: a Failed Bookmark goes back to Pending, to resume at the step
+     * that failed, so that step (and only that step) is due again once the
+     * Workspace has a free Processing slot. The results of the earlier steps
+     * are kept.
      */
     public function retry(): self
     {
@@ -81,7 +104,7 @@ final readonly class Processing
             throw InvalidProcessingTransition::cannotFrom('retry', $this->state);
         }
 
-        return new self($this->failedStep->state());
+        return new self(ProcessingState::Pending, resumeAt: $this->failedStep);
     }
 
     /**

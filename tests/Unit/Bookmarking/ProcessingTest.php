@@ -83,20 +83,21 @@ test('a failure needs a reason', function () {
     Processing::pending()->start(ProcessingStep::Extracting)->fail(ProcessingStep::Extracting, ' ');
 })->throws(InvalidArgumentException::class);
 
-test('Retry makes only the failed step due again', function () {
+test('Retry makes only the failed step due again, from Pending (it waits for a Processing slot)', function () {
     $failedExtraction = Processing::pending()->start(ProcessingStep::Extracting)->fail(ProcessingStep::Extracting, 'reason')->retry();
     $failedEnrichment = Processing::pending()
         ->start(ProcessingStep::Extracting)->complete(ProcessingStep::Extracting)
         ->fail(ProcessingStep::Enriching, 'reason')
         ->retry();
 
-    expect($failedExtraction->state)->toBe(ProcessingState::Extracting)
+    expect($failedExtraction->state)->toBe(ProcessingState::Pending)
         ->and($failedExtraction->failedStep)->toBeNull()
         ->and($failedExtraction->failureReason)->toBeNull()
         ->and($failedExtraction->isDue(ProcessingStep::Extracting))->toBeTrue()
-        ->and($failedEnrichment->state)->toBe(ProcessingState::Enriching)
+        ->and($failedEnrichment->state)->toBe(ProcessingState::Pending)
         ->and($failedEnrichment->isDue(ProcessingStep::Enriching))->toBeTrue()
-        ->and($failedEnrichment->isDue(ProcessingStep::Extracting))->toBeFalse();
+        ->and($failedEnrichment->isDue(ProcessingStep::Extracting))->toBeFalse()
+        ->and($failedEnrichment->start(ProcessingStep::Enriching)->state)->toBe(ProcessingState::Enriching);
 });
 
 test('Indexing can fail and be retried without Enriching again', function () {
@@ -111,7 +112,7 @@ test('Indexing can fail and be retried without Enriching again', function () {
 
     $retried = $processing->retry();
 
-    expect($retried->state)->toBe(ProcessingState::Indexing)
+    expect($retried->state)->toBe(ProcessingState::Pending)
         ->and($retried->isDue(ProcessingStep::Indexing))->toBeTrue()
         ->and($retried->isDue(ProcessingStep::Enriching))->toBeFalse();
 });

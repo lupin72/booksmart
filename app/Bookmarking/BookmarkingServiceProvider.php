@@ -3,6 +3,7 @@
 namespace App\Bookmarking;
 
 use App\Bookmarking\Application\BroadcastProcessingChanges;
+use App\Bookmarking\Console\FailStaleProcessingCommand;
 use App\Bookmarking\Application\DeleteWorkspaceBookmarks;
 use App\Bookmarking\Application\ImportFiles;
 use App\Bookmarking\Application\LetWaitingBookmarksIn;
@@ -16,6 +17,7 @@ use App\Identity\Application\WorkspaceDeleting;
 use Booksmart\Contracts\Events\BookmarkDeleted;
 use Booksmart\Contracts\Events\BookmarkIndexed;
 use Booksmart\Contracts\Events\BookmarkProcessingFailed;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 
@@ -42,5 +44,14 @@ class BookmarkingServiceProvider extends ServiceProvider
 
         // Members watching the Workspace see every Processing state change live.
         Event::listen(BroadcastProcessingChanges::EVENTS, BroadcastProcessingChanges::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([FailStaleProcessingCommand::class]);
+        }
+
+        // A Bookmark whose step job was lost (e.g. with its worker) would hold its slot for good.
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command(FailStaleProcessingCommand::class)->everyFifteenMinutes();
+        });
     }
 }

@@ -124,7 +124,9 @@ test('a failed step and its Retry are broadcast', function () {
     $before = count(broadcastProcessingChanges());
     $this->post(route('bookmarks.retry', $bookmarkId))->assertRedirect();
 
+    // Retry waits for a Processing slot like a new Capture: Pending first.
     expect(array_slice(broadcastProcessingChanges(), $before))->toEqualCanonicalizing([
+        [$bookmarkId, 'pending', null, null],
         [$bookmarkId, 'extracting', null, null],
         [$bookmarkId, 'enriching', null, null],
         [$bookmarkId, 'indexing', null, null],

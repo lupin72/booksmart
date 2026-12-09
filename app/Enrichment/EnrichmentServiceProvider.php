@@ -2,6 +2,7 @@
 
 namespace App\Enrichment;
 
+use App\Bookmarking\Application\WaitingBookmarkLetIn;
 use App\Enrichment\Application\EnrichBookmark;
 use App\Enrichment\Application\Guardrails;
 use App\Enrichment\Application\RecordUsage;
@@ -72,7 +73,7 @@ class EnrichmentServiceProvider extends ServiceProvider
     {
         $subscription->ensureAllowed();
 
-        Event::listen([ContentExtracted::class, BookmarkProcessingResumed::class], EnrichBookmark::class);
+        Event::listen([ContentExtracted::class, BookmarkProcessingResumed::class, WaitingBookmarkLetIn::class], EnrichBookmark::class);
         Event::listen([AgentPrompted::class, EmbeddingsGenerated::class, TranscriptionGenerated::class], RecordUsage::class);
         Event::listen(BookmarkDeleted::class, UnlinkDeletedBookmarkUsage::class);
     }

@@ -2,6 +2,7 @@
 
 namespace App\Bookmarking\Application;
 
+use App\Bookmarking\Domain\BookmarkRepository;
 use App\Bookmarking\Domain\ProcessingLine;
 use App\Identity\Domain\WorkspaceId;
 use Booksmart\Contracts\Events\BookmarkEvent;
@@ -15,6 +16,7 @@ final readonly class LetWaitingBookmarksIn
 {
     public function __construct(
         private ProcessingLine $line,
+        private BookmarkRepository $bookmarks,
         private Dispatcher $events,
     ) {}
 
@@ -23,7 +25,11 @@ final readonly class LetWaitingBookmarksIn
         $workspaceId = WorkspaceId::fromString($event->workspaceId);
 
         foreach ($this->line->letIn($workspaceId, ProcessingSteps::concurrencyPerWorkspace()) as $bookmarkId) {
-            $this->events->dispatch(new WaitingBookmarkLetIn($bookmarkId->value, $workspaceId->value));
+            $step = $this->bookmarks->find($bookmarkId)?->processing()->stepToStart();
+
+            if ($step !== null) {
+                $this->events->dispatch(new WaitingBookmarkLetIn($bookmarkId->value, $workspaceId->value, $step->value));
+            }
         }
     }
 }

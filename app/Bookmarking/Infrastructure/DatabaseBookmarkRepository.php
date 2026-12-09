@@ -63,6 +63,7 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             'processing_state' => $processing->state->value,
             'failed_step' => $processing->failedStep?->value,
             'failure_reason' => $processing->failureReason,
+            'resume_step' => $processing->resumeAt?->value,
             'content_type' => $metadata?->contentType->value,
             'title' => $metadata?->title,
             'author' => $metadata?->author,
@@ -139,7 +140,7 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             return null;
         }
 
-        /** @var object{id: string, workspace_id: string, url: string, canonical_url: string, processing_state: string, failed_step: ?string, failure_reason: ?string, content_type: ?string, title: ?string, author: ?string, published_at: ?string, language: ?string, image_url: ?string, digest_template_version: ?int, is_favourite: bool, is_read: bool, note: ?string, flag_reason: ?string, import_id: ?string, version: int} $row */
+        /** @var object{id: string, workspace_id: string, url: string, canonical_url: string, processing_state: string, failed_step: ?string, failure_reason: ?string, resume_step: ?string, content_type: ?string, title: ?string, author: ?string, published_at: ?string, language: ?string, image_url: ?string, digest_template_version: ?int, is_favourite: bool, is_read: bool, note: ?string, flag_reason: ?string, import_id: ?string, version: int} $row */
         $metadata = $row->content_type === null ? null : new BookmarkMetadata(
             contentType: ContentType::from($row->content_type),
             title: (string) $row->title,
@@ -172,6 +173,7 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
                 ProcessingState::from($row->processing_state),
                 $row->failed_step === null ? null : ProcessingStep::from($row->failed_step),
                 $row->failure_reason,
+                $row->resume_step === null ? null : ProcessingStep::from($row->resume_step),
             ),
             metadata: $metadata,
             suggestedTags: self::named($tags, self::SUGGESTED),
