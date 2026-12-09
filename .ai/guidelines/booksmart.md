@@ -40,6 +40,15 @@ Processing (`Pending → Extracting → Enriching → Ready`, or `Failed(step, r
 - **Detail page**: `BookmarkController@show` composes one read model per context (`BookmarkDetails`, `Contents`, `Digests`, `Originals`).
 - **Tests**: to observe Pending, set `config(['queue.default' => 'database'])` and run the worker with `$this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0])`; recorded pages live in `tests/Fixtures/articles/`. Serve them with `Http::fake([$url => fn () => Http::response(...)])` (a closure, so every request gets a fresh body).
 
+## Public API (docs/api.md)
+
+- `routes/api.php`, prefix `api/v1`, controllers in `App\Http\Controllers\Api`. Authenticated only by API Tokens (Sanctum personal access tokens, model `App\Identity\Infrastructure\ApiToken`; `sanctum.guard` is empty, so the session cookie never authenticates the API). Each route names its ability with `abilities:<ability>` (`App\Identity\Domain\ApiAbility`); add new abilities there and to docs/api.md.
+- An API Token carries `workspace_id`: `CurrentWorkspace::id()` returns the token's Workspace for API requests (and still checks membership), so API controllers scope exactly like web ones.
+- Errors under `api/*` are rendered by `App\Http\ApiErrors` as `{"error": {"code", "message", "fields"?}}`; throw the usual exceptions (`NotFoundHttpException`, `ValidationException`...).
+- Provided Content: the API keeps it with `App\Ingestion\Application\KeepProvidedContent` (size limit `booksmart.fetch.max_bytes`) through `CaptureBookmark::handle(..., $keepProvidedContent)`, which skips the redirect lookup; `ArticleExtractor` reads it instead of fetching, also on Retry and Reprocess.
+- The connect-extension flow (`/connect-extension`, `App\Identity\Application\ConnectExtension`) issues a Capture-only token to an https redirect address on `booksmart.api.connect_redirect_hosts`.
+- Tests: create tokens through the settings page with `Tests\Support\ApiTokens::for($member, [...abilities])` and send each API call with `ApiTokens::client($token)->getJson(...)`, which resets the auth guards between requests of one test.
+
 ## Write side and read side (ADR-0005)
 
 - **Writes** go through aggregates (Bookmark, Workspace): plain PHP classes with no Eloquent or framework dependency, loaded and saved by repositories. Invariants live in the aggregate, not in controllers, models or jobs.

@@ -4,6 +4,7 @@ namespace App\Identity;
 
 use App\Identity\Domain\Role;
 use App\Identity\Domain\WorkspaceId;
+use App\Identity\Infrastructure\ApiToken;
 use App\Models\User;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
 use Illuminate\Database\ConnectionInterface;
@@ -36,27 +37,36 @@ final class CurrentWorkspace
     {
         $user = $this->auth->guard()->user();
 
-        if (! $user instanceof User || $user->current_workspace_id === null) {
+        if (! $user instanceof User) {
             throw new AccessDeniedHttpException('There is no current Workspace.');
         }
 
-        if ($this->verified?->value === $user->current_workspace_id && $this->verifiedFor === $user->id) {
+        // An API Token acts in the Workspace it was issued for, whatever the
+        // Member has open in the app.
+        $token = $user->currentAccessToken();
+        $workspaceId = $token instanceof ApiToken ? $token->workspace_id : $user->current_workspace_id;
+
+        if ($workspaceId === null) {
+            throw new AccessDeniedHttpException('There is no current Workspace.');
+        }
+
+        if ($this->verified?->value === $workspaceId && $this->verifiedFor === $user->id) {
             return $this->verified;
         }
 
         $role = $this->db->table('workspace_members')
-            ->where('workspace_id', $user->current_workspace_id)
+            ->where('workspace_id', $workspaceId)
             ->where('user_id', $user->id)
             ->value('role');
 
         if (! is_string($role)) {
-            throw new AccessDeniedHttpException('The user is not a Member of their current Workspace.');
+            throw new AccessDeniedHttpException('The user is not a Member of this Workspace.');
         }
 
         $this->role = Role::from($role);
         $this->verifiedFor = $user->id;
 
-        return $this->verified = WorkspaceId::fromString($user->current_workspace_id);
+        return $this->verified = WorkspaceId::fromString($workspaceId);
     }
 
     /**

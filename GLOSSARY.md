@@ -28,6 +28,10 @@ _Avoid_: Invite code, join request
 The AI provider keys a Workspace brings to pay for its own processing.
 _Avoid_: API keys, secrets, tokens
 
+**API Token**:
+A Member's personal key for the Booksmart API, acting in one Workspace with the abilities the Member chose; its value is shown once.
+_Avoid_: API key, access key, Provider Credentials
+
 ## Bookmarking
 
 **Bookmark**:
