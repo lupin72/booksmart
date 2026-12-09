@@ -9,13 +9,19 @@ use App\Http\Controllers\BookmarkTagController;
 use App\Http\Controllers\ConnectExtensionController;
 use App\Http\Controllers\CurrentWorkspaceController;
 use App\Http\Controllers\InvitationAcceptanceController;
+use App\Http\Controllers\QuickCaptureController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\WebManifestController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
+Route::get('manifest.webmanifest', WebManifestController::class)->name('web-manifest');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    Route::get('capture', QuickCaptureController::class)->name('quick-capture');
 
     Route::get('bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');
     Route::post('bookmarks', [BookmarkController::class, 'store'])->name('bookmarks.store');

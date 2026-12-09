@@ -48,6 +48,15 @@ export default function BookmarkShow({
             <Head title={bookmark.title ?? 'Bookmark'} />
 
             <div className="flex h-full max-w-3xl flex-1 flex-col gap-6 p-4">
+                {status === 'captured' && (
+                    <Alert>
+                        <AlertTitle>Saved to Booksmart</AlertTitle>
+                        <AlertDescription>
+                            Booksmart is reading this page in the background.
+                        </AlertDescription>
+                    </Alert>
+                )}
+
                 {status === 'already-captured' && (
                     <Alert>
                         <AlertTitle>Already captured</AlertTitle>
