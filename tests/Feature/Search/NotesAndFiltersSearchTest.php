@@ -52,9 +52,9 @@ function searchTitles(array $query): array
 
 /**
  * Two Bookmarks. Nothing in the slow-web page speaks of a known concept, so
- * by meaning alone it is the closest to any query about something else; the
- * sourdough page speaks of bread. A word-only match (e.g. in a Note) is what
- * puts the sourdough Bookmark first. Returns the sourdough Bookmark id.
+ * by meaning it is close to any query about something else; the sourdough
+ * page speaks of bread, so only a word match (e.g. in a Note) finds it for
+ * a query about anything else. Returns the sourdough Bookmark id.
  */
 function captureSlowWebAndSourdough(): string
 {
@@ -67,16 +67,16 @@ test('Search finds a Bookmark by the words of its Note, and forgets them when th
     $this->actingAs(User::factory()->create());
     $sourdough = captureSlowWebAndSourdough();
 
-    expect(searchTitles(['q' => 'Giulia'])[0])->toBe('The case for a slower web');
+    expect(searchTitles(['q' => 'Giulia']))->not->toContain('Baking your first sourdough');
 
     $this->put(route('bookmarks.note.update', $sourdough), ['note' => 'Giulia recommended it for the Tuesday bake.']);
 
-    expect(searchTitles(['q' => 'Giulia'])[0])->toBe('Baking your first sourdough');
+    expect(searchTitles(['q' => 'Giulia']))->toContain('Baking your first sourdough');
 
     $this->put(route('bookmarks.note.update', $sourdough), ['note' => 'Bartholomew found it too sour.']);
 
-    expect(searchTitles(['q' => 'Giulia'])[0])->toBe('The case for a slower web')
-        ->and(searchTitles(['q' => 'Bartholomew'])[0])->toBe('Baking your first sourdough');
+    expect(searchTitles(['q' => 'Giulia']))->not->toContain('Baking your first sourdough')
+        ->and(searchTitles(['q' => 'Bartholomew']))->toContain('Baking your first sourdough');
 });
 
 test('the Note stays searchable after Reprocess', function () {
@@ -86,7 +86,7 @@ test('the Note stays searchable after Reprocess', function () {
 
     $this->post(route('bookmarks.reprocess', $sourdough));
 
-    expect(searchTitles(['q' => 'Giulia'])[0])->toBe('Baking your first sourdough');
+    expect(searchTitles(['q' => 'Giulia']))->toContain('Baking your first sourdough');
 });
 
 test('a Note written while the Bookmark is still being processed is searchable once it is Ready', function () {
@@ -97,7 +97,7 @@ test('a Note written while the Bookmark is still being processed is searchable o
 
     $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
 
-    expect(searchTitles(['q' => 'Giulia'])[0])->toBe('Baking your first sourdough');
+    expect(searchTitles(['q' => 'Giulia']))->toContain('Baking your first sourdough');
 });
 
 test('Search results can be narrowed with the list filters', function () {

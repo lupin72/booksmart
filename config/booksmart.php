@@ -255,6 +255,10 @@ return [
         ],
         'chunk_tokens' => (int) env('BOOKSMART_SEARCH_CHUNK_TOKENS', 500),
         'results' => (int) env('BOOKSMART_SEARCH_RESULTS', 20),
+        // Cosine similarity (0..1) a Chunk or summary needs to the query to count
+        // as a match by meaning; below it only shared words can match. Tune it
+        // to the embedding model (unrelated texts usually score under 0.3).
+        'min_similarity' => (float) env('BOOKSMART_SEARCH_MIN_SIMILARITY', 0.3),
     ],
 
     /*

@@ -49,6 +49,18 @@ test('a query that matches the meaning but not the words finds the Bookmark', fu
         );
 });
 
+test('Bookmarks that are neither close in meaning nor share a word are not returned', function () {
+    $this->actingAs(User::factory()->create());
+    ArticlePage::capture('https://fieldnotes.example/slow-web', 'The case for a slower web', SLOW_WEB);
+    ArticlePage::capture('https://bakery.example/sourdough', 'Baking your first sourdough', SOURDOUGH);
+
+    $this->get(route('search', ['q' => 'how can my site become quicker']))
+        ->assertInertia(fn (Assert $page) => $page->has('results', 1)->where('results.0.title', 'The case for a slower web'));
+
+    $this->get(route('search', ['q' => 'trouble with insomnia']))
+        ->assertInertia(fn (Assert $page) => $page->has('results', 0));
+});
+
 test('a query with an exact rare term finds the Bookmark that contains it', function () {
     $this->actingAs(User::factory()->create());
     ArticlePage::capture('https://fieldnotes.example/slow-web', 'The case for a slower web', [

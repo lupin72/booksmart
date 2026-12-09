@@ -17,7 +17,8 @@ use Throwable;
  * words (Postgres full-text over titles, summaries and Chunks), merges the
  * two rankings with reciprocal-rank fusion and returns each Bookmark with
  * its best matching Chunk. Only vectors of the current embedding model are
- * compared. When the query cannot be embedded, Search uses words only.
+ * compared, and only those at least booksmart.search.min_similarity close
+ * to the query count as a match by meaning. When the query cannot be embedded, Search uses words only.
  */
 final readonly class SearchBookmarks
 {
@@ -104,7 +105,13 @@ final readonly class SearchBookmarks
             return [$chunks, $summaries];
         });
 
-        [$chunks, $summaries] = $rows;
+        // Cosine distance is 1 - similarity: anything less similar than the
+        // minimum is not a match by meaning, however few candidates there are.
+        $maxDistance = 1 - $this->config->float('booksmart.search.min_similarity');
+        [$chunks, $summaries] = array_map(
+            fn (array $candidates) => array_values(array_filter($candidates, fn (object $row) => (float) $row->distance <= $maxDistance)),
+            $rows,
+        );
         usort($chunks, fn (object $a, object $b) => $a->distance <=> $b->distance);
 
         $candidates = [...$chunks, ...$summaries];
