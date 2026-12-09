@@ -9,6 +9,7 @@ use App\Identity\CurrentWorkspace;
 use App\Identity\Domain\ApiAbility;
 use App\Identity\Read\ApiTokens;
 use App\Models\User;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,16 +23,16 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 class ApiTokenController extends Controller
 {
-    public function index(Request $request, CurrentWorkspace $workspace, ApiTokens $tokens): Response
+    public function index(Request $request, #[CurrentUser] User $user, CurrentWorkspace $workspace, ApiTokens $tokens): Response
     {
         return Inertia::render('settings/api-tokens', [
-            'tokens' => $tokens->of($this->member($request)->id, $workspace->id()),
+            'tokens' => $tokens->of($user->id, $workspace->id()),
             'abilities' => array_map(fn (ApiAbility $ability) => ['value' => $ability->value, 'label' => $ability->label()], ApiAbility::cases()),
             'newToken' => $request->session()->get('apiToken'),
         ]);
     }
 
-    public function store(Request $request, CurrentWorkspace $workspace, IssueApiToken $issue): RedirectResponse
+    public function store(Request $request, #[CurrentUser] User $user, CurrentWorkspace $workspace, IssueApiToken $issue): RedirectResponse
     {
         $request->validate([
             'name' => ['required', 'string', 'max:100'],
@@ -43,7 +44,7 @@ class ApiTokenController extends Controller
         $abilities = $request->input('abilities');
 
         $token = $issue->handle(
-            $this->member($request),
+            $user,
             $workspace->id(),
             $request->string('name')->toString(),
             array_map(ApiAbility::from(...), $abilities),
@@ -52,23 +53,14 @@ class ApiTokenController extends Controller
         return to_route('api-tokens.index')->with('apiToken', $token);
     }
 
-    public function destroy(Request $request, string $token, CurrentWorkspace $workspace, RevokeApiToken $revoke): RedirectResponse
+    public function destroy(#[CurrentUser] User $user, string $token, CurrentWorkspace $workspace, RevokeApiToken $revoke): RedirectResponse
     {
-        if (! $revoke->handle($this->member($request), $workspace->id(), $token)) {
+        if (! $revoke->handle($user, $workspace->id(), $token)) {
             throw new NotFoundHttpException;
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('API Token revoked.')]);
 
         return to_route('api-tokens.index');
-    }
-
-    private function member(Request $request): User
-    {
-        $user = $request->user();
-
-        assert($user instanceof User);
-
-        return $user;
     }
 }
