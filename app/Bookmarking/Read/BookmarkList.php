@@ -18,12 +18,12 @@ final readonly class BookmarkList
      */
     public function inWorkspace(WorkspaceId $workspaceId): array
     {
-        /** @var list<object{id: string, url: string, title: ?string, content_type: ?string, image_url: ?string, processing_state: string, failed_step: ?string, failure_reason: ?string, created_at: string}> $rows */
+        /** @var list<object{id: string, url: string, title: ?string, content_type: ?string, image_url: ?string, processing_state: string, failed_step: ?string, failure_reason: ?string, created_at: string, flag_reason: ?string}> $rows */
         $rows = $this->db->table('bookmarks')
             ->where('workspace_id', $workspaceId->value)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->get(['id', 'url', 'title', 'content_type', 'image_url', 'processing_state', 'failed_step', 'failure_reason', 'created_at'])
+            ->get(['id', 'url', 'title', 'content_type', 'image_url', 'processing_state', 'failed_step', 'failure_reason', 'created_at', 'flag_reason'])
             ->all();
 
         $tags = BookmarkTags::of($this->db, $workspaceId, array_map(fn (object $row) => $row->id, $rows));
@@ -37,6 +37,7 @@ final readonly class BookmarkList
             processing: new ProcessingView($row->processing_state, $row->failed_step, $row->failure_reason),
             tags: $tags[$row->id] ?? [],
             capturedAt: Carbon::parse($row->created_at)->toIso8601String(),
+            flagReason: $row->flag_reason,
         ), $rows);
     }
 }

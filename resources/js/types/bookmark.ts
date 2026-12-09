@@ -20,6 +20,8 @@ export type BookmarkListItem = {
     processing: Processing;
     tags: string[];
     capturedAt: string;
+    /** Why a Guardrail Flagged the Bookmark; null when it is not Flagged. */
+    flagReason: string | null;
 };
 
 export type BookmarkDetail = BookmarkListItem & {

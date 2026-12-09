@@ -1,5 +1,6 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import BookmarkController from '@/actions/App/Http/Controllers/BookmarkController';
+import { FlaggedBadge } from '@/components/flagged-badge';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import {
@@ -92,10 +93,20 @@ export default function BookmarksIndex({
                                             <ProcessingBadge
                                                 processing={bookmark.processing}
                                             />
+                                            {bookmark.flagReason && (
+                                                <FlaggedBadge
+                                                    reason={bookmark.flagReason}
+                                                />
+                                            )}
                                         </div>
                                         <p className="truncate text-sm text-muted-foreground">
                                             {bookmark.url}
                                         </p>
+                                        {bookmark.flagReason && (
+                                            <p className="text-sm text-amber-700 dark:text-amber-400">
+                                                {bookmark.flagReason}
+                                            </p>
+                                        )}
                                         {bookmark.tags.length > 0 && (
                                             <div className="flex flex-wrap gap-1">
                                                 {bookmark.tags.map((tag) => (

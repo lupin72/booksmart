@@ -177,7 +177,7 @@ test('a page with no readable text fails at Extracting with the reason', functio
 
 test('an AI answer that is not a Digest fails at Enriching with the reason', function () {
     serveArticle();
-    DigestAgent::fake([['summary' => '', 'key_points' => 'nope']])->preventStrayPrompts();
+    DigestAgent::fake([['summary' => '', 'key_points' => 'nope'], ['summary' => 'Still no Digest']])->preventStrayPrompts();
     $this->actingAs(User::factory()->create());
 
     $show = $this->post(route('bookmarks.store'), ['url' => ARTICLE_URL])->headers->get('Location');

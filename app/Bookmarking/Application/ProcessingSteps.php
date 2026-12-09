@@ -62,11 +62,12 @@ final readonly class ProcessingSteps
 
     /**
      * @param  list<string>  $suggestedTags
+     * @param  ?string  $flagReason  set when a Guardrail found something suspicious (the Bookmark is Flagged)
      */
-    public function completeEnrichment(string $bookmarkId, array $suggestedTags, int $templateVersion): void
+    public function completeEnrichment(string $bookmarkId, array $suggestedTags, int $templateVersion, ?string $flagReason = null): void
     {
         $bookmark = $this->load($bookmarkId);
-        $bookmark->completeEnrichment($suggestedTags, $templateVersion);
+        $bookmark->completeEnrichment($suggestedTags, $templateVersion, $flagReason);
         $this->save($bookmark);
     }
 

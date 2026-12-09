@@ -34,6 +34,7 @@ final class Bookmark
         private ?BookmarkMetadata $metadata = null,
         private array $suggestedTags = [],
         private ?int $digestTemplateVersion = null,
+        private ?string $flagReason = null,
     ) {}
 
     /**
@@ -62,8 +63,9 @@ final class Bookmark
         ?BookmarkMetadata $metadata,
         array $suggestedTags,
         ?int $digestTemplateVersion,
+        ?string $flagReason = null,
     ): self {
-        return new self($id, $workspaceId, $url, $canonicalUrl, $processing, $metadata, $suggestedTags, $digestTemplateVersion);
+        return new self($id, $workspaceId, $url, $canonicalUrl, $processing, $metadata, $suggestedTags, $digestTemplateVersion, $flagReason);
     }
 
     public function processing(): Processing
@@ -92,6 +94,21 @@ final class Bookmark
         return $this->digestTemplateVersion;
     }
 
+    /**
+     * Why a Guardrail found the Bookmark suspicious, or null when it is not
+     * Flagged. Flagged is a mark on top of the Processing state: the
+     * Bookmark stays usable (ADR-0009).
+     */
+    public function flagReason(): ?string
+    {
+        return $this->flagReason;
+    }
+
+    public function isFlagged(): bool
+    {
+        return $this->flagReason !== null;
+    }
+
     public function startStep(ProcessingStep $step): void
     {
         $this->processing = $this->processing->start($step);
@@ -106,12 +123,14 @@ final class Bookmark
 
     /**
      * @param  list<string>  $suggestedTags
+     * @param  ?string  $flagReason  why the Guardrails found this Enrichment suspicious; null clears an earlier Flag
      */
-    public function completeEnrichment(array $suggestedTags, int $templateVersion): void
+    public function completeEnrichment(array $suggestedTags, int $templateVersion, ?string $flagReason = null): void
     {
         $this->processing = $this->processing->complete(ProcessingStep::Enriching);
         $this->suggestedTags = self::normaliseTags($suggestedTags);
         $this->digestTemplateVersion = $templateVersion;
+        $this->flagReason = $flagReason === null || trim($flagReason) === '' ? null : trim($flagReason);
         $this->record(new BookmarkEnriched($this->id->value, $this->workspaceId->value));
     }
 

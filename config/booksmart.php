@@ -83,4 +83,19 @@ return [
         'max_content_characters' => (int) env('BOOKSMART_ENRICHMENT_MAX_CONTENT_CHARACTERS', 120_000),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Guardrails
+    |--------------------------------------------------------------------------
+    |
+    | The output Guardrails Flag a Digest far longer than asked for (ADR-0009).
+    |
+    */
+
+    'guardrails' => [
+        'max_summary_characters' => (int) env('BOOKSMART_GUARDRAILS_MAX_SUMMARY_CHARACTERS', 1500),
+        'max_key_points' => (int) env('BOOKSMART_GUARDRAILS_MAX_KEY_POINTS', 15),
+        'max_key_point_characters' => (int) env('BOOKSMART_GUARDRAILS_MAX_KEY_POINT_CHARACTERS', 400),
+    ],
+
 ];

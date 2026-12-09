@@ -16,5 +16,6 @@ final readonly class BookmarkListItem
         public ProcessingView $processing,
         public array $tags,
         public string $capturedAt,
+        public ?string $flagReason = null,
     ) {}
 }

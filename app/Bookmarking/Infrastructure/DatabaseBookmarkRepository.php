@@ -66,6 +66,7 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             'language' => $metadata?->language,
             'image_url' => $metadata?->imageUrl,
             'digest_template_version' => $bookmark->digestTemplateVersion(),
+            'flag_reason' => $bookmark->flagReason(),
             'updated_at' => $now,
         ];
 
@@ -102,7 +103,7 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             return null;
         }
 
-        /** @var object{id: string, workspace_id: string, url: string, canonical_url: string, processing_state: string, failed_step: ?string, failure_reason: ?string, content_type: ?string, title: ?string, author: ?string, published_at: ?string, language: ?string, image_url: ?string, digest_template_version: ?int} $row */
+        /** @var object{id: string, workspace_id: string, url: string, canonical_url: string, processing_state: string, failed_step: ?string, failure_reason: ?string, content_type: ?string, title: ?string, author: ?string, published_at: ?string, language: ?string, image_url: ?string, digest_template_version: ?int, flag_reason: ?string} $row */
         $metadata = $row->content_type === null ? null : new BookmarkMetadata(
             contentType: ContentType::from($row->content_type),
             title: (string) $row->title,
@@ -133,6 +134,7 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             metadata: $metadata,
             suggestedTags: $tags,
             digestTemplateVersion: $row->digest_template_version === null ? null : (int) $row->digest_template_version,
+            flagReason: $row->flag_reason,
         );
     }
 }

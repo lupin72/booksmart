@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { FlaggedBadge, FlaggedNotice } from '@/components/flagged-badge';
 import Heading from '@/components/heading';
 import {
     isProcessing,
@@ -51,6 +52,9 @@ export default function BookmarkShow({
                 <div className="space-y-2">
                     <div className="flex items-center gap-2">
                         <ProcessingBadge processing={bookmark.processing} />
+                        {bookmark.flagReason && (
+                            <FlaggedBadge reason={bookmark.flagReason} />
+                        )}
                         {details.length > 0 && (
                             <span className="text-sm text-muted-foreground">
                                 {details.join(' · ')}
@@ -80,6 +84,10 @@ export default function BookmarkShow({
                             {bookmark.processing.failureReason}
                         </AlertDescription>
                     </Alert>
+                )}
+
+                {bookmark.flagReason && (
+                    <FlaggedNotice reason={bookmark.flagReason} />
                 )}
 
                 {digest && (
