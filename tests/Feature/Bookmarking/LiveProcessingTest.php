@@ -1,17 +1,19 @@
 <?php
 
-use App\Bookmarking\Application\BookmarkProcessingChanged;
 use App\Enrichment\Infrastructure\Ai\DigestAgent;
 use App\Identity\CurrentWorkspace;
 use App\Models\User;
 use Illuminate\Broadcasting\BroadcastManager;
-use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\RecordedBroadcasts;
 use Tests\Support\WorkspaceFixture;
 
 const LIVE_URL = 'https://fieldnotes.example/2026/03/slow-web';
+
+beforeEach(function () {
+    $this->broadcasts = RecordedBroadcasts::record();
+});
 
 /**
  * The Processing changes broadcast so far, as [bookmark id, state, failed step, reason].
@@ -20,11 +22,13 @@ const LIVE_URL = 'https://fieldnotes.example/2026/03/slow-web';
  */
 function broadcastProcessingChanges(): array
 {
-    return Event::dispatched(BookmarkProcessingChanged::class)
-        ->map(fn (array $dispatch) => $dispatch[0])
-        ->map(fn (BookmarkProcessingChanged $event) => [$event->bookmarkId, $event->state, $event->failedStep, $event->failureReason])
-        ->values()
-        ->all();
+    /** @var list<array{channel: string, event: string, payload: array{id: string, state: string, failedStep: ?string, failureReason: ?string}}> $sent */
+    $sent = test()->broadcasts->sent;
+
+    return array_values(array_map(
+        fn (array $broadcast) => [$broadcast['payload']['id'], $broadcast['payload']['state'], $broadcast['payload']['failedStep'], $broadcast['payload']['failureReason']],
+        array_filter($sent, fn (array $broadcast) => $broadcast['event'] === 'bookmark.processing'),
+    ));
 }
 
 /**
@@ -82,7 +86,6 @@ function useReverbBroadcaster(): void
 }
 
 test('every Processing state of a Captured Bookmark is broadcast on its Workspace channel', function () {
-    Event::fake([BookmarkProcessingChanged::class]);
     serveLivePage();
     DigestAgent::fake([liveDigest()]);
     $this->actingAs(User::factory()->create());
@@ -99,14 +102,14 @@ test('every Processing state of a Captured Bookmark is broadcast on its Workspac
         [$bookmarkId, 'indexing', null, null],
         [$bookmarkId, 'ready', null, null],
     ]);
-    Event::assertDispatched(BookmarkProcessingChanged::class, fn (BookmarkProcessingChanged $event) => $event->state === 'ready'
-        && $event->broadcastOn() == [new PrivateChannel("workspace.{$workspaceId}")]
-        && $event->broadcastAs() === 'bookmark.processing'
-        && $event->broadcastWith() === ['id' => $bookmarkId, 'state' => 'ready', 'failedStep' => null, 'failureReason' => null]);
+    expect($this->broadcasts->sent)->toContain([
+        'channel' => "private-workspace.{$workspaceId}",
+        'event' => 'bookmark.processing',
+        'payload' => ['id' => $bookmarkId, 'state' => 'ready', 'failedStep' => null, 'failureReason' => null],
+    ])->and(array_unique(array_column($this->broadcasts->sent, 'channel')))->toBe(["private-workspace.{$workspaceId}"]);
 });
 
-test('a failed step and its retry are broadcast', function () {
-    Event::fake([BookmarkProcessingChanged::class]);
+test('a failed step and its Retry are broadcast', function () {
     $readable = false;
     serveLivePage($readable);
     DigestAgent::fake([liveDigest()]);
@@ -130,7 +133,6 @@ test('a failed step and its retry are broadcast', function () {
 });
 
 test('Reprocess is broadcast from Pending again', function () {
-    Event::fake([BookmarkProcessingChanged::class]);
     serveLivePage();
     DigestAgent::fake([liveDigest(), liveDigest()]);
     $this->actingAs(User::factory()->create());
