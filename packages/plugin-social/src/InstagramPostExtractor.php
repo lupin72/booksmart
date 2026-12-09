@@ -18,13 +18,14 @@ use Booksmart\Contracts\Plugins\PluginSettings;
  */
 final readonly class InstagramPostExtractor implements ContentExtractor
 {
-    public const string OEMBED_ENDPOINT = 'https://graph.facebook.com/v23.0/instagram_oembed';
-
     public const string NO_TOKEN = 'Instagram posts are read with a Meta access token, which this Workspace has not set (Settings → Plugins → X and Instagram posts). Save the post with the Booksmart browser extension, or Import your Instagram data archive.';
 
     public const string UNAVAILABLE = 'Instagram does not share this post through oEmbed (it may be deleted, private, or have no caption), or refused the Meta access token. Save the post with the Booksmart browser extension.';
 
-    public function __construct(private GuardedHttpClient $http, private PluginSettings $settings) {}
+    /**
+     * @param  string  $graphVersion  the Meta Graph API version, e.g. "v23.0" (config booksmart-social.meta_graph_version)
+     */
+    public function __construct(private GuardedHttpClient $http, private PluginSettings $settings, private string $graphVersion) {}
 
     public function priority(): int
     {
@@ -51,7 +52,7 @@ final readonly class InstagramPostExtractor implements ContentExtractor
         $address = PostAddress::instagram($request->url) ?? throw new ExtractionFailed(self::UNAVAILABLE);
 
         try {
-            $response = $this->http->get(self::OEMBED_ENDPOINT.'?'.http_build_query([
+            $response = $this->http->get("https://graph.facebook.com/{$this->graphVersion}/instagram_oembed?".http_build_query([
                 'url' => $address->url,
                 'access_token' => $token,
                 'omitscript' => 'true',

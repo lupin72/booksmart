@@ -101,6 +101,7 @@ test('without a Meta access token an Instagram post Fails with a reason suggesti
 });
 
 test("with the Workspace's Meta access token an Instagram post is read from oEmbed and becomes Ready as a post", function () {
+    config(['booksmart-social.meta_graph_version' => 'v24.0']);
     Http::fake([
         'https://www.instagram.com/*' => Http::response('', 200),
         'https://graph.facebook.com/*/instagram_oembed*' => fn () => Http::response((string) file_get_contents(socialFixture('instagram-oembed-captioned.json')), 200, ['Content-Type' => 'application/json']),
@@ -116,7 +117,7 @@ test("with the Workspace's Meta access token an Instagram post is read from oEmb
         ->where('bookmark.author', 'balcony.garden')
         ->where('content', "First tomatoes of the summer from the balcony garden.\nThree plants, one pot each, watered every evening. #gardening")
     );
-    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/instagram_oembed')
+    Http::assertSent(fn (Request $request) => str_starts_with($request->url(), 'https://graph.facebook.com/v24.0/instagram_oembed?')
         && $request['url'] === 'https://www.instagram.com/reel/C0deAbC123x/'
         && $request['access_token'] === '1234|client-token');
 });

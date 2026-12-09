@@ -12,6 +12,10 @@ class SocialServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->mergeConfigFrom(__DIR__.'/../config/booksmart-social.php', 'booksmart-social');
         $this->app->tag([SocialPlugin::class], Plugin::class);
+        $this->app->when(InstagramPostExtractor::class)
+            ->needs('$graphVersion')
+            ->giveConfig('booksmart-social.meta_graph_version');
     }
 }
