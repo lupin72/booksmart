@@ -93,6 +93,13 @@ final readonly class ProcessingSteps
         $this->save($bookmark);
     }
 
+    public function completeIndexing(string $bookmarkId): void
+    {
+        $bookmark = $this->load($bookmarkId);
+        $bookmark->completeIndexing();
+        $this->save($bookmark);
+    }
+
     /**
      * Put the Bookmark in Failed(step, reason). Does nothing when the step is
      * no longer the one running (e.g. a late failure after a retry succeeded).

@@ -21,6 +21,7 @@ const stateNames: Record<string, string> = {
     pending: 'Pending',
     extracting: 'Extracting',
     enriching: 'Enriching',
+    indexing: 'Indexing',
     ready: 'Ready',
     failed: 'Failed',
 };

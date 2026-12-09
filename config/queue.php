@@ -68,7 +68,19 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
+            // A little longer than the Horizon timeout of the Processing steps.
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 660),
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
+        // The same Redis queue store, read by Horizon's media supervisor:
+        // downloads and transcriptions may run for an hour (booksmart.media).
+        'redis-media' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => env('BOOKSMART_MEDIA_QUEUE', 'media'),
+            'retry_after' => (int) env('REDIS_MEDIA_QUEUE_RETRY_AFTER', 3720),
             'block_for' => null,
             'after_commit' => false,
         ],

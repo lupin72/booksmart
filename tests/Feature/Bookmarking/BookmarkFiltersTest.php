@@ -117,7 +117,7 @@ test('the page shows the active filters and the choices for each', function () {
             ])
             ->where('filterChoices.tags', ['design', 'web performance'])
             ->where('filterChoices.types', ['article', 'video', 'pdf', 'post'])
-            ->where('filterChoices.states', ['pending', 'extracting', 'enriching', 'ready', 'failed'])
+            ->where('filterChoices.states', ['pending', 'extracting', 'enriching', 'indexing', 'ready', 'failed'])
         );
 });
 

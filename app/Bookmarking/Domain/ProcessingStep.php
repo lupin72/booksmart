@@ -12,6 +12,7 @@ enum ProcessingStep: string
 {
     case Extracting = 'extracting';
     case Enriching = 'enriching';
+    case Indexing = 'indexing';
 
     /**
      * The step Processing starts with (also when a Bookmark is Reprocessed).
@@ -29,19 +30,20 @@ enum ProcessingStep: string
         return match ($this) {
             self::Extracting => ProcessingState::Extracting,
             self::Enriching => ProcessingState::Enriching,
+            self::Indexing => ProcessingState::Indexing,
         };
     }
 
     /**
      * The state that makes this step due, besides its own state (a step whose
-     * job was interrupted is due again). Enriching is entered as soon as
-     * Extraction completes, so it has none.
+     * job was interrupted is due again). Enriching and Indexing are entered
+     * as soon as the previous step completes, so they have none.
      */
     public function startsFrom(): ?ProcessingState
     {
         return match ($this) {
             self::Extracting => ProcessingState::Pending,
-            self::Enriching => null,
+            self::Enriching, self::Indexing => null,
         };
     }
 
@@ -52,7 +54,8 @@ enum ProcessingStep: string
     {
         return match ($this) {
             self::Extracting => ProcessingState::Enriching,
-            self::Enriching => ProcessingState::Ready,
+            self::Enriching => ProcessingState::Indexing,
+            self::Indexing => ProcessingState::Ready,
         };
     }
 }

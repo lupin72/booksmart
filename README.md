@@ -8,6 +8,10 @@ Booksmart saves links to articles, videos, PDFs and social posts, then reads, su
 
 Stack: Laravel 13, Inertia + React + TypeScript, Horizon, PostgreSQL + pgvector, Redis.
 
+## Self-hosting
+
+`cd deploy && cp .env.example .env && docker compose up -d` runs the app, Horizon, the scheduler, Reverb, PostgreSQL + pgvector, Redis and, optionally, Ollama. The image includes the Claude Code CLI, yt-dlp, ffmpeg and pdftotext. [docs/self-hosting.md](docs/self-hosting.md) walks through the first run, configuration, the Claude subscription token, provider choice and upgrades.
+
 ## Running locally
 
 You only need Docker. PHP, Composer, Node, PostgreSQL and Redis all run in containers through [Laravel Sail](https://laravel.com/docs/sail); do not install or run them on the host.

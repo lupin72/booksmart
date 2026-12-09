@@ -1,0 +1,26 @@
+# Build context of the production image (Dockerfile)
+.git
+.github
+.claude
+.agents
+.idea
+.vscode
+.env
+.env.*
+node_modules
+vendor
+public/build
+public/hot
+public/storage
+bootstrap/cache/*.php
+storage/app/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing
+storage/logs/*
+tests/Browser/Screenshots
+tests/Browser/Traces
+deploy/.env
+docker/8.4
+docker/pgsql

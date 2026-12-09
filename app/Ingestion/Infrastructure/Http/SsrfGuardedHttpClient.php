@@ -6,6 +6,7 @@ use Booksmart\Contracts\Http\FetchedResponse;
 use Booksmart\Contracts\Http\FetchFailed;
 use Booksmart\Contracts\Http\GuardedHttpClient;
 use Booksmart\Contracts\Http\ResponseTooLarge;
+use GuzzleHttp\Handler\CurlHandler;
 use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\UriResolver;
 use Illuminate\Http\Client\ConnectionException;
@@ -92,7 +93,10 @@ final readonly class SsrfGuardedHttpClient implements GuardedHttpClient
         $pinned = str_contains($address, ':') ? "[{$address}]" : $address;
 
         try {
+            // Always cURL: with "stream" Guzzle would pick its stream handler,
+            // which cannot pin the resolved address (CURLOPT_RESOLVE).
             return $this->http
+                ->setHandler(new CurlHandler)
                 ->withoutRedirecting()
                 ->timeout($this->limits['timeout'])
                 ->connectTimeout($this->limits['connect_timeout'])

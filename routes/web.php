@@ -8,6 +8,7 @@ use App\Http\Controllers\BookmarkProcessingController;
 use App\Http\Controllers\BookmarkTagController;
 use App\Http\Controllers\CurrentWorkspaceController;
 use App\Http\Controllers\InvitationAcceptanceController;
+use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -30,6 +31,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('bookmarks/{bookmark}/tags/{tag}', [BookmarkTagController::class, 'destroy'])
         ->where('tag', '.+')
         ->name('bookmarks.tags.destroy');
+
+    Route::get('search', SearchController::class)->name('search');
 
     Route::put('current-workspace', [CurrentWorkspaceController::class, 'update'])->name('current-workspace.update');
 });

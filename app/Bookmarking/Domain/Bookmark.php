@@ -6,6 +6,7 @@ use App\Identity\Domain\WorkspaceId;
 use Booksmart\Contracts\Events\BookmarkCaptured;
 use Booksmart\Contracts\Events\BookmarkEnriched;
 use Booksmart\Contracts\Events\BookmarkEvent;
+use Booksmart\Contracts\Events\BookmarkIndexed;
 use Booksmart\Contracts\Events\BookmarkNoteEdited;
 use Booksmart\Contracts\Events\BookmarkProcessingFailed;
 use Booksmart\Contracts\Events\BookmarkProcessingResumed;
@@ -235,6 +236,15 @@ final class Bookmark
         $this->suggestedTags = self::without(self::normaliseTags($suggestedTags), [...$this->userTags, ...$this->removedTags]);
         $this->digestTemplateVersion = $templateVersion;
         $this->record(new BookmarkEnriched($this->id->value, $this->workspaceId->value));
+    }
+
+    /**
+     * The Bookmark is indexed for Search: it is Ready.
+     */
+    public function completeIndexing(): void
+    {
+        $this->processing = $this->processing->complete(ProcessingStep::Indexing);
+        $this->record(new BookmarkIndexed($this->id->value, $this->workspaceId->value));
     }
 
     public function failStep(ProcessingStep $step, string $reason): void
