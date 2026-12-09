@@ -36,6 +36,20 @@ final readonly class WorkspaceMemberships
     }
 
     /**
+     * One Workspace of the user, or null when they are not a Member of it.
+     */
+    public function find(User $user, string $workspaceId): ?WorkspaceSummary
+    {
+        foreach ($this->of($user) as $workspace) {
+            if ($workspace->id === $workspaceId) {
+                return $workspace;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Whether the user is a Member of the Workspace (any role).
      */
     public function isMember(User $user, string $workspaceId): bool

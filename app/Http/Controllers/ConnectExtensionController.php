@@ -5,8 +5,9 @@ namespace App\Http\Controllers;
 use App\Identity\Application\ConnectExtension;
 use App\Identity\CurrentWorkspace;
 use App\Identity\Domain\ApiAbility;
-use App\Identity\Domain\WorkspaceRepository;
+use App\Identity\Read\WorkspaceMemberships;
 use App\Models\User;
+use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,28 +21,25 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
  */
 class ConnectExtensionController extends Controller
 {
-    public function show(Request $request, ConnectExtension $connect, CurrentWorkspace $workspace, WorkspaceRepository $workspaces): Response
+    public function show(Request $request, #[CurrentUser] User $user, ConnectExtension $connect, CurrentWorkspace $workspace, WorkspaceMemberships $memberships): Response
     {
         $input = $this->input($request);
-        $current = $workspaces->find($workspace->id());
+        $current = $memberships->find($user, $workspace->id()->value);
 
         assert($current !== null);
 
         return Inertia::render('connect-extension', [
             ...$input,
             'redirectHost' => $this->redirectHost($connect, $input['redirect_uri']),
-            'workspace' => $current->name(),
+            'workspace' => $current->name,
             'abilities' => [ApiAbility::Capture->label()],
         ]);
     }
 
-    public function approve(Request $request, ConnectExtension $connect, CurrentWorkspace $workspace): HttpResponse
+    public function approve(Request $request, #[CurrentUser] User $user, ConnectExtension $connect, CurrentWorkspace $workspace): HttpResponse
     {
         $input = $this->input($request);
         $this->redirectHost($connect, $input['redirect_uri']);
-
-        $user = $request->user();
-        assert($user instanceof User);
 
         return Inertia::location($connect->approve($user, $workspace->id(), $input['client'], $input['redirect_uri'], $input['state']));
     }

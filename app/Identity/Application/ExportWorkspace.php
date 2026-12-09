@@ -53,9 +53,9 @@ final class ExportWorkspace implements ShouldQueue
             return; // the Workspace was deleted meanwhile
         }
 
-        $workspaceId = WorkspaceId::fromString($export->workspace_id);
+        $workspaceId = WorkspaceId::fromString($export->workspaceId);
         $workspace = $workspaces->find($workspaceId);
-        $owner = User::query()->find($export->user_id);
+        $owner = User::query()->find($export->userId);
 
         if ($workspace === null || $owner === null) {
             return;

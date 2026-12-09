@@ -7,7 +7,9 @@ use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Filesystem\Factory as Filesystems;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\ConnectionInterface;
+use App\Identity\Domain\Role;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -43,25 +45,39 @@ final readonly class WorkspaceExports
         return $id;
     }
 
-    /**
-     * @return object{id: string, workspace_id: string, user_id: int, disk: string, path: string, completed_at: ?string}|null
-     */
-    public function find(string $exportId): ?object
+    public function find(string $exportId): ?WorkspaceExport
     {
         if (! Str::isUuid($exportId)) {
             return null;
         }
 
-        /** @var object{id: string, workspace_id: string, user_id: int, disk: string, path: string, completed_at: ?string}|null */
-        return $this->db->table('workspace_exports')->where('id', $exportId)->first();
+        return self::toExport($this->db->table('workspace_exports')->where('id', $exportId)->first());
+    }
+
+    /**
+     * The completed export, when the user is an Owner of its Workspace;
+     * null for anyone else (the link must not reveal it exists).
+     */
+    public function downloadableBy(string $exportId, int $userId): ?WorkspaceExport
+    {
+        if (! Str::isUuid($exportId)) {
+            return null;
+        }
+
+        return self::toExport($this->db->table('workspace_exports')
+            ->join('workspace_members', fn (JoinClause $join) => $join
+                ->on('workspace_members.workspace_id', '=', 'workspace_exports.workspace_id')
+                ->where('workspace_members.user_id', $userId)
+                ->where('workspace_members.role', Role::Owner->value))
+            ->where('workspace_exports.id', $exportId)
+            ->whereNotNull('workspace_exports.completed_at')
+            ->first(['workspace_exports.*']));
     }
 
     /**
      * Store the built archive (a local file) and mark the export complete.
-     *
-     * @param  object{id: string, disk: string, path: string}  $export
      */
-    public function complete(object $export, string $archive): void
+    public function complete(WorkspaceExport $export, string $archive): void
     {
         $stream = fopen($archive, 'rb');
 
@@ -78,10 +94,7 @@ final readonly class WorkspaceExports
         $this->db->table('workspace_exports')->where('id', $export->id)->update(['completed_at' => now()]);
     }
 
-    /**
-     * @param  object{disk: string}  $export
-     */
-    public function disk(object $export): Filesystem
+    public function disk(WorkspaceExport $export): Filesystem
     {
         return $this->filesystems->disk($export->disk);
     }
@@ -119,6 +132,23 @@ final readonly class WorkspaceExports
         }
 
         return $expired->count();
+    }
+
+    private static function toExport(?object $row): ?WorkspaceExport
+    {
+        if ($row === null) {
+            return null;
+        }
+
+        /** @var object{id: string, workspace_id: string, user_id: int, disk: string, path: string, completed_at: ?string} $row */
+        return new WorkspaceExport(
+            id: $row->id,
+            workspaceId: $row->workspace_id,
+            userId: (int) $row->user_id,
+            disk: $row->disk,
+            path: $row->path,
+            completed: $row->completed_at !== null,
+        );
     }
 
     /**

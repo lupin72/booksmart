@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Identity\CurrentWorkspace;
-use App\Identity\Domain\WorkspaceRepository;
+use App\Identity\Read\WorkspaceMemberships;
 use App\Identity\Infrastructure\ApiToken;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Container\Attributes\CurrentUser;
 
 /**
  * API: what the presented API Token is (so a client can show which Workspace
@@ -16,21 +16,18 @@ use Illuminate\Http\Request;
  */
 class TokenController extends Controller
 {
-    public function __invoke(Request $request, CurrentWorkspace $workspace, WorkspaceRepository $workspaces): JsonResponse
+    public function __invoke(#[CurrentUser] User $user, CurrentWorkspace $workspace, WorkspaceMemberships $memberships): JsonResponse
     {
-        $user = $request->user();
-        assert($user instanceof User);
-
         $token = $user->currentAccessToken();
         assert($token instanceof ApiToken);
 
-        $current = $workspaces->find($workspace->id());
+        $current = $memberships->find($user, $workspace->id()->value);
         assert($current !== null);
 
         return response()->json(['data' => [
             'name' => $token->name,
             'abilities' => $token->abilities,
-            'workspace' => ['id' => $current->id->value, 'name' => $current->name()],
+            'workspace' => ['id' => $current->id, 'name' => $current->name],
             'member' => ['name' => $user->name],
         ]]);
     }
