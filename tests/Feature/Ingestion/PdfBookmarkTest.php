@@ -153,6 +153,37 @@ test('a URL that serves a PDF without a .pdf extension is extracted as a PDF', f
     );
 });
 
+test('a PDF without a .pdf extension gets the PDF size limit, not the page limit', function () {
+    config(['booksmart.fetch.max_bytes' => 1024, 'booksmart.pdf.max_bytes' => 10 * 1024 * 1024]);
+    $url = 'https://papers.example/download?id=43';
+    servePdf($url);
+    fakePdfTools();
+    $this->actingAs(User::factory()->create());
+    expect(strlen(pdfFixture()))->toBeGreaterThan(1024);
+
+    $show = $this->post(route('bookmarks.store'), ['url' => $url])->headers->get('Location');
+
+    $this->get((string) $show)->assertInertia(fn (Assert $page) => $page
+        ->where('bookmark.processing.state', 'ready')
+        ->where('bookmark.contentType', 'pdf')
+    );
+});
+
+test('a PDF without a .pdf extension over the PDF size limit fails with the PDF reason', function () {
+    config(['booksmart.pdf.max_bytes' => 1024 * 1024]);
+    $url = 'https://papers.example/download?id=44';
+    servePdf($url, ['Content-Length' => (string) (5 * 1024 * 1024)]);
+    fakePdfTools();
+    $this->actingAs(User::factory()->create());
+
+    $show = $this->post(route('bookmarks.store'), ['url' => $url])->headers->get('Location');
+
+    $this->get((string) $show)->assertInertia(fn (Assert $page) => $page
+        ->where('bookmark.processing.state', 'failed')
+        ->where('bookmark.processing.failureReason', 'The PDF is larger than the 1 MB limit.')
+    );
+});
+
 test('a PDF larger than the configured maximum fails with a clear reason before it is downloaded', function () {
     config(['booksmart.pdf.max_bytes' => 1024 * 1024]);
     servePdf(headers: ['Content-Length' => (string) (5 * 1024 * 1024)]);

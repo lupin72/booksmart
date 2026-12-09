@@ -2,6 +2,8 @@
 
 namespace App\Ingestion\Infrastructure\Extractors;
 
+use Illuminate\Support\Number;
+use Booksmart\Contracts\Http\ResponseTooLarge;
 use App\Ingestion\Infrastructure\ProvidedContents;
 use Booksmart\Contracts\ContentType;
 use Booksmart\Contracts\Http\GuardedHttpClient;
@@ -49,10 +51,17 @@ final readonly class ArticleExtractor implements ContentExtractor
             return $this->article($provided, 'text/html; charset=utf-8', $request->url);
         }
 
-        $response = $this->http->get($request->url);
+        // The address may serve a PDF, whose size limit is its own: fetch up to
+        // the larger limit, then hold each kind of response to its limit.
+        $pageMaxBytes = config()->integer('booksmart.fetch.max_bytes');
+        $response = $this->http->get($request->url, max($pageMaxBytes, $this->pdfs->maxBytes()));
 
         if (PdfExtractor::isPdf($response)) {
             return $this->pdfs->fromResponse($request, $response);
+        }
+
+        if (strlen($response->body) > $pageMaxBytes) {
+            throw new ResponseTooLarge('The page is larger than the '.Number::fileSize($pageMaxBytes).' limit.', $pageMaxBytes);
         }
 
         $mediaType = strtolower(trim(explode(';', $response->header('Content-Type') ?? 'text/html')[0]));

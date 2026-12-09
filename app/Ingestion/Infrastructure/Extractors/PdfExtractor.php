@@ -34,6 +34,14 @@ final readonly class PdfExtractor implements ContentExtractor
         return 10;
     }
 
+    /**
+     * The largest PDF it downloads (config: booksmart.pdf.max_bytes).
+     */
+    public function maxBytes(): int
+    {
+        return $this->maxBytes;
+    }
+
     public function claims(ExtractionRequest $request): bool
     {
         return str_ends_with(strtolower((string) parse_url($request->url, PHP_URL_PATH)), '.pdf');
@@ -69,10 +77,13 @@ final readonly class PdfExtractor implements ContentExtractor
     /**
      * Extracts a PDF that has already been fetched.
      *
-     * @throws ExtractionFailed when the PDF cannot be read or has no text
+     * @throws ExtractionFailed when the PDF is over the size limit, cannot be read or has no text
      */
     public function fromResponse(ExtractionRequest $request, FetchedResponse $response): ExtractedContent
     {
+        if (max(strlen($response->body), (int) $response->header('Content-Length')) > $this->maxBytes) {
+            throw new ExtractionFailed('The PDF is larger than the '.Number::fileSize($this->maxBytes).' limit.');
+        }
         $document = $this->poppler->read($response->body);
         $nameInUrl = $this->nameInUrl($response->url) ?? $this->nameInUrl($request->url);
         $title = $document->title ?? ($nameInUrl !== null ? $this->titleFromName($nameInUrl) : (string) parse_url($response->url, PHP_URL_HOST));
