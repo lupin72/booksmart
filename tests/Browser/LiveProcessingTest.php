@@ -39,7 +39,7 @@ test('a Member Captures a URL and watches the Bookmark move to Ready without rel
         expect($reverb->isOccupied($channel))->toBeTrue();
 
         // Processing steps, and the broadcasts of each change (like Horizon does).
-        $this->artisan('queue:work', ['--queue' => 'broadcasts,default', '--stop-when-empty' => true, '--sleep' => 0]);
+        $this->artisan('queue:work', ['--queue' => 'broadcasts,default', '--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
 
         $page->assertSee('Ready')
             ->assertSee('The case for a slower web')

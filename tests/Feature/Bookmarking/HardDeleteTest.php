@@ -72,12 +72,12 @@ test('deleting a Bookmark in Processing frees its slot for a Bookmark waiting in
     $second = basename((string) $this->post(route('bookmarks.store'), ['url' => 'https://slots.example/second'])->headers->get('Location'));
 
     // Two workers pick up the Extractions: the first starts, the second waits.
-    $this->artisan('queue:work', ['--once' => true, '--sleep' => 0]);
-    $this->artisan('queue:work', ['--once' => true, '--sleep' => 0]);
+    $this->artisan('queue:work', ['--once' => true, '--sleep' => 0, '--memory' => 1024]);
+    $this->artisan('queue:work', ['--once' => true, '--sleep' => 0, '--memory' => 1024]);
     $this->get(route('bookmarks.show', $second))->assertInertia(fn (Assert $page) => $page->where('bookmark.processing.state', 'pending'));
 
     $this->delete(route('bookmarks.destroy', $first));
-    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0]);
+    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
 
     $this->get(route('bookmarks.show', $second))->assertInertia(fn (Assert $page) => $page->where('bookmark.processing.state', 'ready'));
     expect(StoredRows::ofBookmark($first))->toBe([]);
@@ -132,9 +132,9 @@ test('deleting a video Bookmark while it is transcribed removes its audio and ch
     $bookmarkId = basename((string) $this->post(route('bookmarks.store'), ['url' => $video])->headers->get('Location'));
     // Extraction hands over to the media worker, which downloads and splits
     // the audio, then transcribes the first chunk.
-    $this->artisan('queue:work', ['--queue' => 'default', '--stop-when-empty' => true, '--sleep' => 0]);
-    $this->artisan('queue:work', ['--queue' => 'media', '--once' => true, '--sleep' => 0]);
-    $this->artisan('queue:work', ['--queue' => 'media', '--once' => true, '--sleep' => 0]);
+    $this->artisan('queue:work', ['--queue' => 'default', '--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
+    $this->artisan('queue:work', ['--queue' => 'media', '--once' => true, '--sleep' => 0, '--memory' => 1024]);
+    $this->artisan('queue:work', ['--queue' => 'media', '--once' => true, '--sleep' => 0, '--memory' => 1024]);
     expect(File::allFiles($media))->not->toBe([])
         ->and(StoredRows::ofBookmark($bookmarkId))->toHaveKeys(['audio_chunks', 'media_recordings']);
 
@@ -144,7 +144,7 @@ test('deleting a video Bookmark while it is transcribed removes its audio and ch
         ->and(StoredRows::ofBookmark($bookmarkId))->toBe([]);
 
     // The transcription jobs still queued find nothing to do and leave nothing behind.
-    $this->artisan('queue:work', ['--queue' => 'default,media', '--stop-when-empty' => true, '--sleep' => 0]);
+    $this->artisan('queue:work', ['--queue' => 'default,media', '--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
 
     expect(File::allFiles($media))->toBe([])
         ->and(StoredRows::ofBookmark($bookmarkId))->toBe([]);
@@ -157,10 +157,10 @@ test('a video Bookmark deleted before its audio is downloaded is never downloade
     $this->actingAs(User::factory()->create());
 
     $bookmarkId = basename((string) $this->post(route('bookmarks.store'), ['url' => $video])->headers->get('Location'));
-    $this->artisan('queue:work', ['--queue' => 'default', '--stop-when-empty' => true, '--sleep' => 0]);
+    $this->artisan('queue:work', ['--queue' => 'default', '--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
 
     $this->delete(route('bookmarks.destroy', $bookmarkId));
-    $this->artisan('queue:work', ['--queue' => 'default,media', '--stop-when-empty' => true, '--sleep' => 0]);
+    $this->artisan('queue:work', ['--queue' => 'default,media', '--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
 
     Process::assertDidntRun(fn (PendingProcess $process) => str_contains(implode(' ', (array) $process->command), 'ffmpeg'));
     expect(File::isDirectory($media) ? File::allFiles($media) : [])->toBe([])

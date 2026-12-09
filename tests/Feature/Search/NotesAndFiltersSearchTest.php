@@ -95,7 +95,7 @@ test('a Note written while the Bookmark is still being processed is searchable o
     $sourdough = captureSlowWebAndSourdough();
     $this->put(route('bookmarks.note.update', $sourdough), ['note' => 'Giulia recommended it.']);
 
-    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0]);
+    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
 
     expect(searchTitles(['q' => 'Giulia'])[0])->toBe('Baking your first sourdough');
 });

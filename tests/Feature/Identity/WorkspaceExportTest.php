@@ -133,7 +133,7 @@ test('the export is built by a worker, not while the Owner waits', function () {
     $this->post(route('workspace.export'))->assertRedirect();
     Notification::assertNothingSent();
 
-    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0]);
+    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
 
     $this->get(exportLinkSentTo($owner))->assertOk();
 });

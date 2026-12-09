@@ -32,7 +32,7 @@ test('Processing indexes the Bookmark after Enriching: Ready means it can be fou
     ArticlePage::serve(INDEXING_URL, 'The case for a slower web', INDEXING_PARAGRAPHS);
     $show = (string) $this->post(route('bookmarks.store'), ['url' => INDEXING_URL])->headers->get('Location');
 
-    $worker = fn () => $this->artisan('queue:work', ['--once' => true, '--sleep' => 0])->assertSuccessful();
+    $worker = fn () => $this->artisan('queue:work', ['--once' => true, '--sleep' => 0, '--memory' => 1024])->assertSuccessful();
     $worker(); // Extracting
     $worker(); // Enriching
 

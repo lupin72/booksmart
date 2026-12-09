@@ -45,12 +45,12 @@ function captureInLine(string $url): string
  */
 function runNextJob(): void
 {
-    test()->artisan('queue:work', ['--once' => true, '--sleep' => 0])->assertSuccessful();
+    test()->artisan('queue:work', ['--once' => true, '--sleep' => 0, '--memory' => 1024])->assertSuccessful();
 }
 
 function runQueueUntilEmpty(): void
 {
-    test()->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
+    test()->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024])->assertSuccessful();
 }
 
 function processingStateOf(string $page): string

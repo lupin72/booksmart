@@ -36,7 +36,7 @@ function digestOutput(array $tags = ['web performance', 'web design', 'reading']
 
 function runQueueWorker(): void
 {
-    test()->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
+    test()->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024])->assertSuccessful();
 }
 
 beforeEach(function () {

@@ -49,7 +49,7 @@ test('Content too long for one model call is summarised in parts, and the Digest
     $this->actingAs(User::factory()->create());
 
     $show = $this->post(route('bookmarks.store'), ['url' => LONG_ARTICLE_URL])->headers->get('Location');
-    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
+    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024])->assertSuccessful();
 
     $this->get($show)->assertInertia(fn (Assert $page) => $page
         ->where('bookmark.processing.state', 'ready')
@@ -92,7 +92,7 @@ test("part summaries use the Workspace's Provider Credentials, like the Digest",
     ]])->preventStrayPrompts();
 
     $show = $this->post(route('bookmarks.store'), ['url' => LONG_ARTICLE_URL])->headers->get('Location');
-    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
+    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024])->assertSuccessful();
 
     $this->get($show)->assertInertia(fn (Assert $page) => $page->where('bookmark.processing.state', 'ready'));
     expect($used)->toBe(array_fill(0, 4, ['anthropic', 'sk-ant-workspace-key']));
@@ -112,7 +112,7 @@ test('Content that fits one model call is sent whole, without part summaries', f
     $this->actingAs(User::factory()->create());
 
     $this->post(route('bookmarks.store'), ['url' => LONG_ARTICLE_URL]);
-    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
+    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024])->assertSuccessful();
 
     PartSummaryAgent::assertNeverPrompted();
     DigestAgent::assertPrompted(fn (AgentPrompt $prompt) => str_contains($prompt->prompt, 'Spring chapter.')

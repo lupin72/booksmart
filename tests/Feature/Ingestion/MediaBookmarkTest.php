@@ -108,7 +108,7 @@ function drainQueue(?string $queues = null): void
 {
     $queues ??= 'default,'.config()->string('booksmart.media.queue');
 
-    test()->artisan('queue:work', ['--queue' => $queues, '--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
+    test()->artisan('queue:work', ['--queue' => $queues, '--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024])->assertSuccessful();
 }
 
 function mediaDirectory(): string
@@ -313,7 +313,7 @@ test('an interrupted Extraction resumes by transcribing only the chunks still mi
     $show = (string) $this->post(route('bookmarks.store'), ['url' => VIDEO_URL])->headers->get('Location');
 
     // The worker stops after Extraction started, the download and the first chunk ...
-    $this->artisan('queue:work', ['--max-jobs' => 3, '--sleep' => 0, '--stop-when-empty' => true])->assertSuccessful();
+    $this->artisan('queue:work', ['--max-jobs' => 3, '--sleep' => 0, '--memory' => 1024, '--stop-when-empty' => true])->assertSuccessful();
     // ... and the rest of the queue is lost; the Extraction step is delivered again.
     app('queue')->connection('database')->clear('default');
     event(new BookmarkCaptured(basename($show), (string) $user->current_workspace_id, VIDEO_URL));
