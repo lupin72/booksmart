@@ -23,6 +23,9 @@ Processing (`Pending → Extracting → Enriching → Indexing → Ready`, or `F
 
 ### Processing steps: where to plug in
 
+Steps start on events but report back synchronously through Bookmarking's `ProcessingSteps` port; Bookmarking reaches other contexts only through port interfaces in its `Application/` that they implement (`ImportedContent`). See ADR-0013.
+
+
 - **State machine**: `App\Bookmarking\Domain\Processing` (pure, unit-tested) with `ProcessingStep`, which knows each step's state, the state it starts from and the state it leads to. A new step is a new `ProcessingStep` case plus a `Bookmark::complete...()` method that records its event.
 - **Events**: public domain events live in `booksmart/contracts` (`Booksmart\Contracts\Events\*`: `BookmarkCaptured`, `ContentExtracted`, `BookmarkEnriched`, `BookmarkIndexed` (Ready), `BookmarkProcessingFailed`). The Bookmark aggregate records them; `CaptureBookmark` and `ProcessingSteps` dispatch them after saving. React to one with `Event::listen()` in your context's service provider; never edit another context's provider.
 - **A step job** extends `App\Bookmarking\Application\ProcessingStepListener` (a queued listener): implement `step()` and `perform($bookmark, $steps)`, end `perform()` with the matching `ProcessingSteps::complete...()`, and throw `ProcessingStepFailed('reason for the Member')` when retrying cannot help. The base class skips work that is not due (idempotency), retries other exceptions (`booksmart.processing.tries`/`backoff`) and then fails the step. Existing steps: `App\Ingestion\Application\ExtractContent` (on `BookmarkCaptured`), `App\Enrichment\Application\EnrichBookmark` (on `ContentExtracted`) and `App\Search\Application\IndexBookmark` (on `BookmarkEnriched`). Work that is not a Processing state (e.g. exports) is a plain listener of `BookmarkIndexed`, which means Ready.
