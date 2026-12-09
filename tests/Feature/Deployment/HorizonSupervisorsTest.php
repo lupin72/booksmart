@@ -1,5 +1,6 @@
 <?php
 
+use App\Bookmarking\Application\BookmarkProcessingChanged;
 use App\Ingestion\Application\Transcription\TranscribeAudioChunk;
 use App\Ingestion\Application\Transcription\TranscribeRecording;
 
@@ -43,4 +44,10 @@ test('the Processing steps queue gives up on a job before Redis hands it to anot
     // Enrichment through the Claude Code CLI or over-long Content takes minutes, not seconds.
     expect($supervisor['timeout'])->toBeGreaterThanOrEqual(300)
         ->and($supervisor['retry_after'])->toBeGreaterThan($supervisor['timeout']);
+});
+
+test('live Processing progress is broadcast from a queue Horizon serves', function () {
+    $broadcast = new BookmarkProcessingChanged('workspace', 'bookmark', 'ready');
+
+    expect(supervisorFor($broadcast->broadcastQueue()))->toBeArray();
 });

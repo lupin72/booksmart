@@ -29,6 +29,15 @@ final readonly class BookmarkProcessingChanged implements ShouldBroadcast, Shoul
         return [new PrivateChannel("workspace.{$this->workspaceId}")];
     }
 
+    /**
+     * A queue of its own, so live progress never waits behind long
+     * Processing steps (and step workers never run broadcasts).
+     */
+    public function broadcastQueue(): string
+    {
+        return 'broadcasts';
+    }
+
     public function broadcastAs(): string
     {
         return 'bookmark.processing';

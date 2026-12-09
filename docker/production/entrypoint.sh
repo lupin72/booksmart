@@ -38,6 +38,14 @@ if [ -z "${APP_KEY:-}" ]; then
     export APP_KEY
 fi
 
+# Reverb signs private channel subscriptions with its app secret. Unless one
+# is set, derive it from APP_KEY, so every role agrees on it and it is never
+# a published default.
+if [ -z "${REVERB_APP_SECRET:-}" ]; then
+    REVERB_APP_SECRET="$(php -r 'echo hash("sha256", "reverb:".getenv("APP_KEY"));')"
+    export REVERB_APP_SECRET
+fi
+
 # Configuration comes from the environment: cache it for this container.
 php artisan optimize --quiet
 
@@ -55,11 +63,7 @@ case "$role" in
         exec php artisan schedule:work
         ;;
     reverb)
-        if php artisan list --raw | grep -q '^reverb:start'; then
-            exec php artisan reverb:start --host=0.0.0.0 --port="${REVERB_SERVER_PORT:-8080}"
-        fi
-        echo "Booksmart: this version has no Reverb server yet; live progress is unavailable." >&2
-        exec sleep infinity
+        exec php artisan reverb:start --host=0.0.0.0 --port="${REVERB_SERVER_PORT:-8080}"
         ;;
     *)
         exec "$@"

@@ -89,7 +89,7 @@ The image always runs as the self-hosted edition (`BOOKSMART_EDITION=self-hosted
 
 ### HTTPS and reverse proxies
 
-The app serves plain HTTP on `APP_PORT`. To put it on the internet, run it behind a reverse proxy that terminates HTTPS (Caddy, Traefik, nginx), set `APP_URL=https://booksmart.example.com` and `TRUSTED_PROXIES` to the proxy's address (or `*` when only the proxy can reach the app). Proxy WebSocket traffic for live progress to `REVERB_PORT`. A minimal Caddyfile:
+The app serves plain HTTP on `APP_PORT`. To put it on the internet, run it behind a reverse proxy that terminates HTTPS (Caddy, Traefik, nginx), set `APP_URL=https://booksmart.example.com` and `TRUSTED_PROXIES` to the proxy's address (or `*` when only the proxy can reach the app). Proxy WebSocket traffic for live progress to `REVERB_PORT` and tell browsers where to connect with `REVERB_BROWSER_HOST`, `REVERB_BROWSER_PORT=443` and `REVERB_BROWSER_SCHEME=https` (no image rebuild needed: pages receive these at runtime). A minimal Caddyfile:
 
 ```caddyfile
 booksmart.example.com {

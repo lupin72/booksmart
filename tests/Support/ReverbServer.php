@@ -26,6 +26,7 @@ final class ReverbServer
     public static function start(int $port = 8090): self
     {
         $process = Process::path(base_path())
+            ->forever()
             ->env([
                 'REVERB_APP_KEY' => self::KEY,
                 'REVERB_APP_SECRET' => self::SECRET,
@@ -54,13 +55,13 @@ final class ReverbServer
 
     public function stop(): void
     {
-        $this->process->signal(SIGTERM);
-        $this->process->wait();
+        // SIGTERM, then SIGKILL if it has not exited after a few seconds.
+        $this->process->stop(3);
     }
 
     private function waitUntilListening(): void
     {
-        for ($attempt = 0; $attempt < 100; $attempt++) {
+        for ($attempt = 0; $attempt < 300; $attempt++) {
             $socket = @fsockopen('127.0.0.1', $this->port, $errno, $error, 0.1);
 
             if ($socket !== false) {
@@ -76,9 +77,10 @@ final class ReverbServer
             usleep(100_000);
         }
 
+        $output = $this->process->latestErrorOutput().$this->process->latestOutput();
         $this->stop();
 
-        throw new RuntimeException("Reverb is not listening on port {$this->port}.");
+        throw new RuntimeException("Reverb is not listening on port {$this->port}: {$output}");
     }
 
     private function configureBroadcasting(): void

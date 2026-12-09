@@ -204,7 +204,8 @@ return [
     'defaults' => [
         'supervisor-1' => [
             'connection' => 'redis',
-            'queue' => ['default'],
+            // Live progress broadcasts first: they are tiny and time-sensitive.
+            'queue' => ['broadcasts', 'default'],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
             'maxProcesses' => 1,

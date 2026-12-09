@@ -202,6 +202,17 @@ test('pages tell the browser where to listen when Reverb broadcasts', function (
     );
 });
 
+test('without a browser host for Reverb, pages listen on the host they were served from', function () {
+    useReverbBroadcaster();
+    config(['broadcasting.connections.reverb.browser' => ['host' => '', 'port' => 8080, 'scheme' => 'http']]);
+    $this->actingAs(User::factory()->create());
+
+    $this->get('http://books.internal/bookmarks')->assertInertia(fn (Assert $page) => $page
+        ->where('broadcasting.host', 'books.internal')
+        ->where('broadcasting.port', 8080)
+    );
+});
+
 test('pages fall back to polling when nothing broadcasts', function () {
     $this->actingAs(User::factory()->create());
 
