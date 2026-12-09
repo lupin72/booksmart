@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import BookmarkController from '@/actions/App/Http/Controllers/BookmarkController';
 import { BookmarkFilters } from '@/components/bookmark-filters';
 import { BookmarkMarks } from '@/components/bookmark-marks';
@@ -29,6 +29,9 @@ export default function BookmarksIndex({
     filters: Filters;
     filterChoices: BookmarkFilterChoices;
 }) {
+    // A Quick Capture (bookmarklet, share sheet) without a web address lands here with its error.
+    const quickCaptureError = usePage().props.errors.url;
+
     const filtered =
         filters.tag !== null ||
         filters.type !== null ||
@@ -71,7 +74,9 @@ export default function BookmarksIndex({
                                     autoComplete="off"
                                     required
                                 />
-                                <InputError message={errors.url} />
+                                <InputError
+                                    message={errors.url ?? quickCaptureError}
+                                />
                             </div>
                             <Button type="submit" disabled={processing}>
                                 Capture

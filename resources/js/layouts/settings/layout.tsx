@@ -10,6 +10,7 @@ import { edit as editAppearance } from '@/routes/appearance';
 import { index as members } from '@/routes/members';
 import { edit } from '@/routes/profile';
 import { index as providerCredentials } from '@/routes/provider-credentials';
+import { show as quickCaptureSettings } from '@/routes/quick-capture-settings';
 import { edit as editSecurity } from '@/routes/security';
 import { index as templates } from '@/routes/templates';
 import { index as usage } from '@/routes/usage';
@@ -30,6 +31,11 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Appearance',
         href: editAppearance(),
+        icon: null,
+    },
+    {
+        title: 'Quick Capture',
+        href: quickCaptureSettings(),
         icon: null,
     },
     {
