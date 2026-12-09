@@ -27,30 +27,37 @@ const stateNames: Record<string, string> = {
 };
 
 /**
- * Narrows the Bookmark list by tag, Content Type, favourite, read state and
- * Processing state. All chosen filters apply together; they live in the
- * address so a filtered list can be bookmarked or shared within the
- * Workspace.
+ * The query string parameters of the filters that are set.
+ */
+export function filterQuery(filters: Filters): Record<string, string> {
+    const query: Record<string, string> = {};
+
+    if (filters.tag) query.tag = filters.tag;
+    if (filters.type) query.type = filters.type;
+    if (filters.favourite) query.favourite = '1';
+    if (filters.read) query.read = filters.read;
+    if (filters.state) query.state = filters.state;
+
+    return query;
+}
+
+/**
+ * Narrows the Bookmark list (or Search results) by tag, Content Type,
+ * favourite, read state and Processing state. All chosen filters apply
+ * together; they live in the address so a filtered list can be bookmarked.
  */
 export function BookmarkFilters({
     filters,
     choices,
+    url = (query) => index.url({ query }),
 }: {
     filters: Filters;
     choices: BookmarkFilterChoices;
+    url?: (query: Record<string, string>) => string;
 }) {
     const apply = (changes: Partial<Filters>) => {
-        const next = { ...filters, ...changes };
-        const query: Record<string, string> = {};
-
-        if (next.tag) query.tag = next.tag;
-        if (next.type) query.type = next.type;
-        if (next.favourite) query.favourite = '1';
-        if (next.read) query.read = next.read;
-        if (next.state) query.state = next.state;
-
         router.get(
-            index.url({ query }),
+            url(filterQuery({ ...filters, ...changes })),
             {},
             {
                 preserveScroll: true,

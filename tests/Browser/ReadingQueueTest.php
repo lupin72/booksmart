@@ -4,6 +4,7 @@ use App\Enrichment\Infrastructure\Ai\DigestAgent;
 use App\Models\User;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\ConceptEmbeddings;
 
 test('a Member keeps a reading queue: favourite, filters, a Note and read state', function () {
     Http::fake(['https://queue.example/*' => fn (Request $request) => Http::response(
@@ -20,6 +21,7 @@ test('a Member keeps a reading queue: favourite, filters, a Note and read state'
         'estimated_minutes' => 3,
     ];
     DigestAgent::fake([$digest('Gardens summary.'), $digest('Bridges summary.')]);
+    ConceptEmbeddings::fake(['building' => ['bridges']]);
 
     $this->actingAs(User::factory()->create());
 
@@ -45,6 +47,15 @@ test('a Member keeps a reading queue: favourite, filters, a Note and read state'
         ->fill('note', 'Ask the team about the hedge layout.')
         ->press('Save note')
         ->assertSee('Clear note')
+        ->navigate('/search?q=hedge')
+        ->assertSee('gardens page')
+        ->check('filter-favourite')
+        ->assertSee('gardens page')
+        ->navigate('/search?q=hedge&read=read')
+        ->assertDontSee('gardens page')
+        ->navigate('/search?q=hedge')
+        ->click('gardens page')
+        ->assertSee('Gardens summary.')
         ->click('[aria-label="Mark as read"]')
         ->assertPresent('[aria-label="Mark as unread"]')
         ->navigate('/bookmarks?read=unread')

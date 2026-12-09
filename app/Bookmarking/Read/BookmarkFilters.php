@@ -45,6 +45,29 @@ final readonly class BookmarkFilters
     }
 
     /**
+     * Whether any filter is set.
+     */
+    public function any(): bool
+    {
+        return $this->tag !== null || $this->type !== null || $this->favourite || $this->read !== null || $this->state !== null;
+    }
+
+    /**
+     * The choices for each filter in a Workspace.
+     *
+     * @param  list<string>  $tags  the Workspace's tags
+     * @return array{tags: list<string>, types: list<string>, states: list<string>}
+     */
+    public static function choices(array $tags): array
+    {
+        return [
+            'tags' => $tags,
+            'types' => array_map(fn (ContentType $type) => $type->value, ContentType::cases()),
+            'states' => array_map(fn (ProcessingState $state) => $state->value, ProcessingState::cases()),
+        ];
+    }
+
+    /**
      * @return array{tag: ?string, type: ?string, favourite: bool, read: ?string, state: ?string}
      */
     public function toArray(): array

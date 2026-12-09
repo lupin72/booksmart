@@ -21,17 +21,7 @@ final readonly class BookmarkList
     public function inWorkspace(WorkspaceId $workspaceId, BookmarkFilters $filters = new BookmarkFilters): array
     {
         /** @var list<object{id: string, url: string, title: ?string, content_type: ?string, image_url: ?string, processing_state: string, failed_step: ?string, failure_reason: ?string, is_favourite: bool, is_read: bool, created_at: string}> $rows */
-        $rows = $this->db->table('bookmarks')
-            ->where('workspace_id', $workspaceId->value)
-            ->when($filters->tag !== null, fn (Builder $query) => $query->whereExists(fn (Builder $tags) => $tags
-                ->from('bookmark_tags')
-                ->whereColumn('bookmark_tags.bookmark_id', 'bookmarks.id')
-                ->where('bookmark_tags.workspace_id', $workspaceId->value)
-                ->where('bookmark_tags.name', $filters->tag)))
-            ->when($filters->type !== null, fn (Builder $query) => $query->where('content_type', $filters->type?->value))
-            ->when($filters->favourite, fn (Builder $query) => $query->where('is_favourite', true))
-            ->when($filters->read !== null, fn (Builder $query) => $query->where('is_read', $filters->read === 'read'))
-            ->when($filters->state !== null, fn (Builder $query) => $query->where('processing_state', $filters->state?->value))
+        $rows = $this->filtered($workspaceId, $filters)
             ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get(['id', 'url', 'title', 'content_type', 'image_url', 'processing_state', 'failed_step', 'failure_reason', 'is_favourite', 'is_read', 'created_at'])
@@ -51,5 +41,43 @@ final readonly class BookmarkList
             favourite: (bool) $row->is_favourite,
             read: (bool) $row->is_read,
         ), $rows);
+    }
+
+    /**
+     * The given Bookmarks (e.g. Search results) that pass the filters, in the given order.
+     *
+     * @param  list<string>  $bookmarkIds
+     * @return list<string>
+     */
+    public function narrow(WorkspaceId $workspaceId, BookmarkFilters $filters, array $bookmarkIds): array
+    {
+        if ($bookmarkIds === [] || ! $filters->any()) {
+            return $bookmarkIds;
+        }
+
+        $kept = [];
+
+        foreach (array_chunk($bookmarkIds, 1000) as $batch) {
+            /** @var list<string> $ids */
+            $ids = $this->filtered($workspaceId, $filters)->whereIn('id', $batch)->pluck('id')->all();
+            $kept = [...$kept, ...array_flip($ids)];
+        }
+
+        return array_values(array_filter($bookmarkIds, fn (string $id) => isset($kept[$id])));
+    }
+
+    private function filtered(WorkspaceId $workspaceId, BookmarkFilters $filters): Builder
+    {
+        return $this->db->table('bookmarks')
+            ->where('workspace_id', $workspaceId->value)
+            ->when($filters->tag !== null, fn (Builder $query) => $query->whereExists(fn (Builder $tags) => $tags
+                ->from('bookmark_tags')
+                ->whereColumn('bookmark_tags.bookmark_id', 'bookmarks.id')
+                ->where('bookmark_tags.workspace_id', $workspaceId->value)
+                ->where('bookmark_tags.name', $filters->tag)))
+            ->when($filters->type !== null, fn (Builder $query) => $query->where('content_type', $filters->type?->value))
+            ->when($filters->favourite, fn (Builder $query) => $query->where('is_favourite', true))
+            ->when($filters->read !== null, fn (Builder $query) => $query->where('is_read', $filters->read === 'read'))
+            ->when($filters->state !== null, fn (Builder $query) => $query->where('processing_state', $filters->state?->value));
     }
 }

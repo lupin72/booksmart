@@ -1,18 +1,27 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { BookmarkFilters, filterQuery } from '@/components/bookmark-filters';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { search } from '@/routes';
 import { show } from '@/routes/bookmarks';
-import type { SearchResult } from '@/types';
+import type {
+    BookmarkFilterChoices,
+    BookmarkFilters as Filters,
+    SearchResult,
+} from '@/types';
 
 export default function Search({
     query,
     results,
+    filters,
+    filterChoices,
 }: {
     query: string;
     results: SearchResult[];
+    filters: Filters;
+    filterChoices: BookmarkFilterChoices;
 }) {
     return (
         <>
@@ -30,6 +39,16 @@ export default function Search({
                 >
                     {({ processing }) => (
                         <>
+                            {Object.entries(filterQuery(filters)).map(
+                                ([name, value]) => (
+                                    <input
+                                        key={name}
+                                        type="hidden"
+                                        name={name}
+                                        value={value}
+                                    />
+                                ),
+                            )}
                             <div className="grid flex-1 gap-1">
                                 <Label htmlFor="q" className="sr-only">
                                     Search
@@ -54,6 +73,18 @@ export default function Search({
                         </>
                     )}
                 </Form>
+
+                {query !== '' && (
+                    <BookmarkFilters
+                        filters={filters}
+                        choices={filterChoices}
+                        url={(filterParams) =>
+                            search.url({
+                                query: { q: query, ...filterParams },
+                            })
+                        }
+                    />
+                )}
 
                 {query !== '' && results.length === 0 && (
                     <p className="text-sm text-muted-foreground">

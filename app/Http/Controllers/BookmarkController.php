@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Bookmarking\Application\CaptureBookmark;
 use App\Bookmarking\Domain\InvalidUrl;
-use App\Bookmarking\Domain\ProcessingState;
 use App\Bookmarking\Read\BookmarkDetails;
 use App\Bookmarking\Read\BookmarkFilters;
 use App\Bookmarking\Read\BookmarkList;
@@ -14,7 +13,6 @@ use App\Http\Requests\CaptureBookmarkRequest;
 use App\Identity\CurrentWorkspace;
 use App\Ingestion\Read\Contents;
 use App\Ingestion\Read\Originals;
-use Booksmart\Contracts\ContentType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -31,11 +29,7 @@ class BookmarkController extends Controller
         return Inertia::render('bookmarks/index', [
             'bookmarks' => $bookmarks->inWorkspace($workspace->id(), $filters),
             'filters' => $filters->toArray(),
-            'filterChoices' => [
-                'tags' => $tags->alphabetical($workspace->id()->value),
-                'types' => array_column(ContentType::cases(), 'value'),
-                'states' => array_column(ProcessingState::cases(), 'value'),
-            ],
+            'filterChoices' => BookmarkFilters::choices($tags->alphabetical($workspace->id()->value)),
         ]);
     }
 
