@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\BookmarkController;
 use App\Http\Controllers\Api\BookmarkTagController;
+use App\Http\Controllers\Api\SearchController;
 use App\Http\Controllers\Api\TokenController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,4 +23,6 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:120,1'])->group(funct
         ->where('tag', '.+')
         ->middleware('abilities:bookmarks:tag')
         ->name('api.bookmarks.tags.destroy');
+
+    Route::get('search', SearchController::class)->middleware('abilities:search')->name('api.search');
 });

@@ -32,7 +32,7 @@ through the token: another Workspace's Bookmarks answer `404 not_found`.
 | `bookmarks:capture` | `POST /bookmarks`                                                |
 | `bookmarks:read`    | `GET /bookmarks`, `GET /bookmarks/{id}`                          |
 | `bookmarks:tag`     | `POST /bookmarks/{id}/tags`, `DELETE /bookmarks/{id}/tags/{tag}` |
-| `search`            | Search (endpoint arrives with hybrid Search)                     |
+| `search`            | `GET /search`                                                    |
 
 A request whose token lacks the ability answers `403 missing_ability`.
 `GET /token` needs no ability.
@@ -194,6 +194,28 @@ Removes the tag (URL-encode it); Enrichment will not suggest it again.
 
 Both tag endpoints answer with the Bookmark's tags afterwards:
 `{ "data": { "id": "…", "tags": ["rivers"], "userTags": ["rivers"] } }`.
+
+### `GET /search?q=...` — `search`
+
+Hybrid Search (by meaning and by exact words) in the Workspace. `q` is
+required (at most 500 characters). Results are best first, each with the
+Chunk of its Content that matched best (`null` when only the title or
+summary matched):
+
+```json
+{
+    "query": "how can my site load faster",
+    "data": [
+        {
+            "bookmarkId": "…",
+            "url": "…",
+            "title": "The case for a slower web",
+            "summary": "…",
+            "chunk": "A heavier page means a longer load time…"
+        }
+    ]
+}
+```
 
 ## Connecting a browser extension
 
