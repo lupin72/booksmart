@@ -13,6 +13,7 @@ use App\Bookmarking\Domain\ProcessingLine;
 use App\Bookmarking\Domain\ProcessingState;
 use App\Bookmarking\Domain\ProcessingStep;
 use App\Bookmarking\Read\ReadyBookmarks;
+use Closure;
 use Illuminate\Contracts\Events\Dispatcher;
 
 /**
@@ -39,6 +40,11 @@ final readonly class ProcessingSteps
      * step job must do nothing.
      */
     public function begin(string $bookmarkId, ProcessingStep $step): ?BookmarkUnderProcessing
+    {
+        return ConcurrentChanges::reapply(fn () => $this->tryToBegin($bookmarkId, $step));
+    }
+
+    private function tryToBegin(string $bookmarkId, ProcessingStep $step): ?BookmarkUnderProcessing
     {
         $bookmark = $this->bookmarks->find(BookmarkId::fromString($bookmarkId));
 
@@ -96,6 +102,14 @@ final readonly class ProcessingSteps
             return;
         }
 
+        ConcurrentChanges::reapply(fn () => $this->moveTo($bookmarkId, $canonicalUrl));
+    }
+
+    /**
+     * @throws ProcessingStepFailed when the page is already saved as another Bookmark
+     */
+    private function moveTo(string $bookmarkId, CanonicalUrl $canonicalUrl): void
+    {
         $bookmark = $this->load($bookmarkId);
 
         if ($bookmark->canonicalUrl->value === $canonicalUrl->value) {
@@ -116,9 +130,7 @@ final readonly class ProcessingSteps
 
     public function completeExtraction(string $bookmarkId, BookmarkMetadata $metadata): void
     {
-        $bookmark = $this->load($bookmarkId);
-        $bookmark->completeExtraction($metadata);
-        $this->save($bookmark);
+        $this->change($bookmarkId, fn (Bookmark $bookmark) => $bookmark->completeExtraction($metadata));
     }
 
     /**
@@ -127,16 +139,12 @@ final readonly class ProcessingSteps
      */
     public function completeEnrichment(string $bookmarkId, array $suggestedTags, int $templateVersion, ?string $flagReason = null): void
     {
-        $bookmark = $this->load($bookmarkId);
-        $bookmark->completeEnrichment($suggestedTags, $templateVersion, $flagReason);
-        $this->save($bookmark);
+        $this->change($bookmarkId, fn (Bookmark $bookmark) => $bookmark->completeEnrichment($suggestedTags, $templateVersion, $flagReason));
     }
 
     public function completeIndexing(string $bookmarkId): void
     {
-        $bookmark = $this->load($bookmarkId);
-        $bookmark->completeIndexing($this->readyBookmarks->find($bookmark->workspaceId, $bookmark->id->value));
-        $this->save($bookmark);
+        $this->change($bookmarkId, fn (Bookmark $bookmark) => $bookmark->completeIndexing($this->readyBookmarks->find($bookmark->workspaceId, $bookmark->id->value)));
     }
 
     /**
@@ -145,14 +153,32 @@ final readonly class ProcessingSteps
      */
     public function fail(string $bookmarkId, ProcessingStep $step, string $reason): void
     {
-        $bookmark = $this->bookmarks->find(BookmarkId::fromString($bookmarkId));
+        ConcurrentChanges::reapply(function () use ($bookmarkId, $step, $reason): void {
+            $bookmark = $this->bookmarks->find(BookmarkId::fromString($bookmarkId));
 
-        if ($bookmark === null || ! $bookmark->processing()->isDue($step)) {
-            return;
-        }
+            if ($bookmark === null || ! $bookmark->processing()->isDue($step)) {
+                return;
+            }
 
-        $bookmark->failStep($step, $reason);
-        $this->save($bookmark);
+            $bookmark->failStep($step, $reason);
+            $this->save($bookmark);
+        });
+    }
+
+    /**
+     * Load the Bookmark, apply the change and save it; again on a fresh copy
+     * when someone else saved it meanwhile.
+     *
+     * @param  Closure(Bookmark): void  $change
+     * @param-immediately-invoked-callable $change
+     */
+    private function change(string $bookmarkId, Closure $change): void
+    {
+        ConcurrentChanges::reapply(function () use ($bookmarkId, $change): void {
+            $bookmark = $this->load($bookmarkId);
+            $change($bookmark);
+            $this->save($bookmark);
+        });
     }
 
     /**

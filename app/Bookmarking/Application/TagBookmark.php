@@ -2,6 +2,7 @@
 
 namespace App\Bookmarking\Application;
 
+use App\Bookmarking\Domain\Bookmark;
 use App\Identity\Domain\WorkspaceId;
 use InvalidArgumentException;
 
@@ -19,8 +20,6 @@ final readonly class TagBookmark
      */
     public function handle(WorkspaceId $workspaceId, string $bookmarkId, string $tag): void
     {
-        $bookmark = $this->bookmarks->get($workspaceId, $bookmarkId);
-        $bookmark->tag($tag);
-        $this->bookmarks->save($bookmark);
+        $this->bookmarks->change($workspaceId, $bookmarkId, fn (Bookmark $bookmark) => $bookmark->tag($tag));
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Bookmarking\Infrastructure;
 
 use App\Bookmarking\Domain\Bookmark;
+use App\Bookmarking\Domain\BookmarkChangedMeanwhile;
 use App\Bookmarking\Domain\BookmarkId;
 use App\Bookmarking\Domain\BookmarkMetadata;
 use App\Bookmarking\Domain\BookmarkRepository;
@@ -79,11 +80,18 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
 
         try {
             $this->db->transaction(function () use ($bookmark, $row, $now): void {
-                $this->db->table('bookmarks')->upsert(
-                    [[...$row, 'created_at' => $now]],
-                    ['id'],
-                    array_keys(array_diff_key($row, ['id' => true, 'workspace_id' => true])),
-                );
+                if ($bookmark->version() === 0) {
+                    $this->db->table('bookmarks')->insert([...$row, 'version' => 1, 'created_at' => $now]);
+                } else {
+                    $updated = $this->db->table('bookmarks')
+                        ->where('id', $bookmark->id->value)
+                        ->where('version', $bookmark->version())
+                        ->update([...array_diff_key($row, ['id' => true, 'workspace_id' => true]), 'version' => $bookmark->version() + 1]);
+
+                    if ($updated === 0) {
+                        throw new BookmarkChangedMeanwhile("Bookmark [{$bookmark->id}] was saved by someone else since it was loaded.");
+                    }
+                }
 
                 $this->db->table('bookmark_tags')->where('bookmark_id', $bookmark->id->value)->delete();
                 $this->db->table('bookmark_tags')->insert([
@@ -97,6 +105,8 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
         } catch (UniqueConstraintViolationException $e) {
             throw new DuplicateCanonicalUrl("Canonical URL [{$bookmark->canonicalUrl}] is already captured in Workspace [{$bookmark->workspaceId}].", previous: $e);
         }
+
+        $bookmark->saved();
     }
 
     public function delete(Bookmark $bookmark): void
@@ -129,7 +139,7 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             return null;
         }
 
-        /** @var object{id: string, workspace_id: string, url: string, canonical_url: string, processing_state: string, failed_step: ?string, failure_reason: ?string, content_type: ?string, title: ?string, author: ?string, published_at: ?string, language: ?string, image_url: ?string, digest_template_version: ?int, is_favourite: bool, is_read: bool, note: ?string, flag_reason: ?string, import_id: ?string} $row */
+        /** @var object{id: string, workspace_id: string, url: string, canonical_url: string, processing_state: string, failed_step: ?string, failure_reason: ?string, content_type: ?string, title: ?string, author: ?string, published_at: ?string, language: ?string, image_url: ?string, digest_template_version: ?int, is_favourite: bool, is_read: bool, note: ?string, flag_reason: ?string, import_id: ?string, version: int} $row */
         $metadata = $row->content_type === null ? null : new BookmarkMetadata(
             contentType: ContentType::from($row->content_type),
             title: (string) $row->title,
@@ -173,6 +183,7 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             note: $row->note,
             flagReason: $row->flag_reason,
             importId: $row->import_id === null ? null : ImportId::fromString($row->import_id),
+            version: (int) $row->version,
         );
     }
 

@@ -13,7 +13,11 @@ interface BookmarkRepository
     public function findByCanonicalUrl(WorkspaceId $workspaceId, CanonicalUrl $canonicalUrl): ?Bookmark;
 
     /**
+     * Insert a new Bookmark, or update one only if nobody saved it since it
+     * was loaded.
+     *
      * @throws DuplicateCanonicalUrl when another Bookmark of the Workspace has the same Canonical URL
+     * @throws BookmarkChangedMeanwhile when it was saved by someone else since it was loaded
      */
     public function save(Bookmark $bookmark): void;
 

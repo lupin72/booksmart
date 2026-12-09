@@ -2,6 +2,7 @@
 
 namespace App\Bookmarking\Application;
 
+use App\Bookmarking\Domain\Bookmark;
 use App\Identity\Domain\WorkspaceId;
 
 /**
@@ -16,8 +17,6 @@ final readonly class MarkFavourite
      */
     public function handle(WorkspaceId $workspaceId, string $bookmarkId, bool $favourite): void
     {
-        $bookmark = $this->bookmarks->get($workspaceId, $bookmarkId);
-        $bookmark->markFavourite($favourite);
-        $this->bookmarks->save($bookmark);
+        $this->bookmarks->change($workspaceId, $bookmarkId, fn (Bookmark $bookmark) => $bookmark->markFavourite($favourite));
     }
 }

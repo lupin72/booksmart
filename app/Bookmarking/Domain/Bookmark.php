@@ -54,6 +54,7 @@ final class Bookmark
         private ?string $note = null,
         private ?string $flagReason = null,
         private ?ImportId $importId = null,
+        private int $version = 0,
     ) {}
 
     /**
@@ -105,8 +106,26 @@ final class Bookmark
         ?string $note = null,
         ?string $flagReason = null,
         ?ImportId $importId = null,
+        int $version = 1,
     ): self {
-        return new self($id, $workspaceId, $url, $canonicalUrl, $processing, $metadata, $suggestedTags, $digestTemplateVersion, $userTags, $removedTags, $favourite, $read, $note, $flagReason, $importId);
+        return new self($id, $workspaceId, $url, $canonicalUrl, $processing, $metadata, $suggestedTags, $digestTemplateVersion, $userTags, $removedTags, $favourite, $read, $note, $flagReason, $importId, $version);
+    }
+
+    /**
+     * How many times the Bookmark was saved (0: never). A save only succeeds
+     * when nobody saved it since it was loaded (optimistic concurrency).
+     */
+    public function version(): int
+    {
+        return $this->version;
+    }
+
+    /**
+     * The repository saved this copy. Only repositories call this.
+     */
+    public function saved(): void
+    {
+        $this->version++;
     }
 
     /**

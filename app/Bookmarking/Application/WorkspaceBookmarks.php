@@ -6,6 +6,7 @@ use App\Bookmarking\Domain\Bookmark;
 use App\Bookmarking\Domain\BookmarkId;
 use App\Bookmarking\Domain\BookmarkRepository;
 use App\Identity\Domain\WorkspaceId;
+use Closure;
 use Illuminate\Contracts\Events\Dispatcher;
 use InvalidArgumentException;
 
@@ -28,7 +29,27 @@ final readonly class WorkspaceBookmarks
         return $this->find($workspaceId, $bookmarkId) ?? throw new BookmarkNotFound;
     }
 
-    public function save(Bookmark $bookmark): void
+    /**
+     * Apply a Member's change to the Bookmark and save it, dispatching the
+     * events it recorded. When a Processing step (or another request) saved
+     * the Bookmark meanwhile, the change is applied again to a fresh copy,
+     * so neither overwrites the other.
+     *
+     * @param  Closure(Bookmark): void  $change
+     * @param-immediately-invoked-callable $change
+     *
+     * @throws BookmarkNotFound when the Bookmark is not in the Workspace
+     */
+    public function change(WorkspaceId $workspaceId, string $bookmarkId, Closure $change): void
+    {
+        ConcurrentChanges::reapply(function () use ($workspaceId, $bookmarkId, $change): void {
+            $bookmark = $this->get($workspaceId, $bookmarkId);
+            $change($bookmark);
+            $this->save($bookmark);
+        });
+    }
+
+    private function save(Bookmark $bookmark): void
     {
         $this->bookmarks->save($bookmark);
 

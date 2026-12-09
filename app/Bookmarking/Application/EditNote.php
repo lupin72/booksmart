@@ -2,6 +2,7 @@
 
 namespace App\Bookmarking\Application;
 
+use App\Bookmarking\Domain\Bookmark;
 use App\Identity\Domain\WorkspaceId;
 
 /**
@@ -16,8 +17,6 @@ final readonly class EditNote
      */
     public function handle(WorkspaceId $workspaceId, string $bookmarkId, ?string $note): void
     {
-        $bookmark = $this->bookmarks->get($workspaceId, $bookmarkId);
-        $bookmark->editNote($note);
-        $this->bookmarks->save($bookmark);
+        $this->bookmarks->change($workspaceId, $bookmarkId, fn (Bookmark $bookmark) => $bookmark->editNote($note));
     }
 }

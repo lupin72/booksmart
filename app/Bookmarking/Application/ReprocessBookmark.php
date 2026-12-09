@@ -2,6 +2,7 @@
 
 namespace App\Bookmarking\Application;
 
+use App\Bookmarking\Domain\Bookmark;
 use App\Bookmarking\Domain\InvalidProcessingTransition;
 use App\Identity\Domain\WorkspaceId;
 
@@ -19,8 +20,6 @@ final readonly class ReprocessBookmark
      */
     public function handle(WorkspaceId $workspaceId, string $bookmarkId): void
     {
-        $bookmark = $this->bookmarks->get($workspaceId, $bookmarkId);
-        $bookmark->reprocess();
-        $this->bookmarks->save($bookmark);
+        $this->bookmarks->change($workspaceId, $bookmarkId, fn (Bookmark $bookmark) => $bookmark->reprocess());
     }
 }
