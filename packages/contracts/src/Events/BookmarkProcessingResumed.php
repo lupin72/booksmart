@@ -4,7 +4,7 @@ namespace Booksmart\Contracts\Events;
 
 /**
  * Processing of the Bookmark starts again at `$step` (e.g. "extracting",
- * "enriching"): either a Member retried the step that failed, or the Bookmark
+ * "enriching", "indexing"): either a Member retried the step that failed, or the Bookmark
  * is Reprocessed (`$reprocess` is true; the step is then always the first one).
  * Starts that step again.
  */

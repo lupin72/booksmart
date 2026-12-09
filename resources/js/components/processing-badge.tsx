@@ -7,6 +7,7 @@ const labels: Record<ProcessingState, string> = {
     pending: 'Pending',
     extracting: 'Extracting',
     enriching: 'Enriching',
+    indexing: 'Indexing',
     ready: 'Ready',
     failed: 'Failed',
 };

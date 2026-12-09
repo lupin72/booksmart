@@ -68,16 +68,19 @@ test('Enrichment records the tokens the provider reports, shown on the Usage pag
 
     $this->get(route('usage.index'))->assertInertia(fn (Assert $page) => $page
         ->component('settings/usage')
-        ->has('steps', 1)
+        ->has('steps', 2)
         ->where('steps.0.step', 'enriching')
         ->where('steps.0.calls', 1)
         ->where('steps.0.inputTokens', 1830)
         ->where('steps.0.outputTokens', 214)
         ->where('steps.0.totalTokens', 2044)
-        ->has('providers', 1)
+        ->where('steps.1.step', 'indexing')
+        ->where('steps.1.calls', 1)
+        ->has('providers', 2)
         ->where('providers.0.provider', 'anthropic')
         ->where('providers.0.model', 'claude-sonnet-4-5-20250929')
         ->where('providers.0.totalTokens', 2044)
+        ->where('providers.1.provider', 'ollama')
     );
 });
 
@@ -96,10 +99,10 @@ test('the Usage page totals each month, and shows one month by step and provider
         ->where('month', '2026-12')
         ->has('months', 2)
         ->where('months.0.month', '2026-12')
-        ->where('months.0.calls', 1)
+        ->where('months.0.calls', 2)
         ->where('months.0.totalTokens', 2044)
         ->where('months.1.month', '2026-11')
-        ->where('months.1.calls', 2)
+        ->where('months.1.calls', 4)
         ->where('months.1.totalTokens', 4088)
         ->where('steps.0.calls', 1)
     );
@@ -133,7 +136,7 @@ test("the Usage page never includes another Workspace's Usage", function () {
     $response = $this->get(route('usage.index'));
 
     $response->assertInertia(fn (Assert $page) => $page
-        ->where('months.0.calls', 1)
+        ->where('months.0.calls', 2)
         ->where('steps.0.calls', 1)
         ->where('providers.0.calls', 1)
     );
@@ -152,7 +155,7 @@ test('a call that hits the rate limit is not Usage; the fallback provider that a
     $this->get($show)->assertInertia(fn (Assert $page) => $page->where('bookmark.processing.state', 'ready'));
 
     $this->get(route('usage.index'))->assertInertia(fn (Assert $page) => $page
-        ->has('providers', 1)
+        ->has('providers', 2)
         ->where('providers.0.provider', 'anthropic')
         ->where('providers.0.calls', 1)
     );

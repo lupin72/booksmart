@@ -9,9 +9,9 @@ use Illuminate\Support\Facades\Context;
  * Which Bookmark and Processing step the current work is for, so that work
  * done along the way (e.g. Usage records of AI calls) can be attributed to it.
  *
- * Every ProcessingStepListener runs inside one. Work that is part of
- * Processing but not a step listener (e.g. indexing for Search after
- * BookmarkEnriched) wraps its AI calls in `run()` with its own step name.
+ * Every ProcessingStepListener runs inside one. Work for a Bookmark that is
+ * not a step listener (e.g. `booksmart:reembed`) wraps its AI calls in
+ * `run()` with a step name.
  * Kept in Laravel's hidden Context, so jobs dispatched from inside inherit it.
  */
 final class ProcessingScope

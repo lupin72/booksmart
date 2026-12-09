@@ -186,4 +186,32 @@ return [
         'max_pages' => (int) env('BOOKSMART_PDF_MAX_PAGES', 2000),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Search (ADR-0004, ADR-0008)
+    |--------------------------------------------------------------------------
+    |
+    | Content is split into Chunks of about "chunk_tokens" tokens. Each Chunk,
+    | and each Bookmark's summary, is embedded with the installation's one
+    | embedding model: the provider is config/ai.php's
+    | "default_for_embeddings" (e.g. "ollama", or an "openai-compatible" one)
+    | and the model that provider's "models.embeddings.default". Vectors
+    | have "dimensions" values; the vector columns are created with it, so
+    | changing it needs a new migration, while changing only the model needs
+    | `booksmart:reembed`. When the provider is an OpenAI one, a Workspace's
+    | own OpenAI Provider Credentials pay for its embeddings; on the SaaS
+    | they are required unless the provider is a local Ollama.
+    |
+    */
+
+    'search' => [
+        'embeddings' => [
+            'dimensions' => (int) env('BOOKSMART_EMBEDDINGS_DIMENSIONS', 768),
+            'batch_size' => (int) env('BOOKSMART_EMBEDDINGS_BATCH_SIZE', 64),
+            'timeout' => (int) env('BOOKSMART_EMBEDDINGS_TIMEOUT', 120),
+        ],
+        'chunk_tokens' => (int) env('BOOKSMART_SEARCH_CHUNK_TOKENS', 500),
+        'results' => (int) env('BOOKSMART_SEARCH_RESULTS', 20),
+    ],
+
 ];

@@ -47,7 +47,7 @@ Page content supplied at Capture time by the client (e.g. the browser extension'
 _Avoid_: Snapshot, raw HTML
 
 **Processing**:
-The lifecycle that turns a captured Bookmark into a Ready one: Pending, Extracting, Enriching, Ready, or Failed at a named step.
+The lifecycle that turns a captured Bookmark into a Ready one: Pending, Extracting, Enriching, Indexing, Ready, or Failed at a named step.
 _Avoid_: Pipeline, job, indexing
 
 **Reprocess**:

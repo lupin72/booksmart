@@ -197,11 +197,12 @@ test("each chunk's transcription is Usage of the Extracting step, next to the En
     drainQueue();
 
     $this->get(route('usage.index'))->assertInertia(fn (Assert $page) => $page
-        ->has('steps', 2)
+        ->has('steps', 3)
         ->where('steps.0.step', 'enriching')
         ->where('steps.0.calls', 1)
         ->where('steps.1.step', 'extracting')
         ->where('steps.1.calls', 3)
+        ->where('steps.2.step', 'indexing')
     );
 });
 
