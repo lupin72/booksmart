@@ -5,13 +5,16 @@ namespace App\Http\Controllers;
 use App\Bookmarking\Application\CaptureBookmark;
 use App\Bookmarking\Domain\InvalidUrl;
 use App\Bookmarking\Read\BookmarkDetails;
+use App\Bookmarking\Read\BookmarkFilters;
 use App\Bookmarking\Read\BookmarkList;
+use App\Bookmarking\Read\WorkspaceTags;
 use App\Enrichment\Read\Digests;
 use App\Http\Requests\CaptureBookmarkRequest;
 use App\Identity\CurrentWorkspace;
 use App\Ingestion\Read\Contents;
 use App\Ingestion\Read\Originals;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,10 +22,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class BookmarkController extends Controller
 {
-    public function index(CurrentWorkspace $workspace, BookmarkList $bookmarks): Response
+    public function index(Request $request, CurrentWorkspace $workspace, BookmarkList $bookmarks, WorkspaceTags $tags): Response
     {
+        $filters = BookmarkFilters::fromInput($request->query());
+
         return Inertia::render('bookmarks/index', [
-            'bookmarks' => $bookmarks->inWorkspace($workspace->id()),
+            'bookmarks' => $bookmarks->inWorkspace($workspace->id(), $filters),
+            'filters' => $filters->toArray(),
+            'filterChoices' => BookmarkFilters::choices($tags->alphabetical($workspace->id()->value)),
         ]);
     }
 

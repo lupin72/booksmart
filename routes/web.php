@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\BookmarkController;
+use App\Http\Controllers\BookmarkMarkController;
+use App\Http\Controllers\BookmarkNoteController;
 use App\Http\Controllers\BookmarkOriginalController;
 use App\Http\Controllers\BookmarkProcessingController;
 use App\Http\Controllers\BookmarkTagController;
@@ -27,6 +29,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('bookmarks/{bookmark}/original', BookmarkOriginalController::class)->name('bookmarks.original');
     Route::post('bookmarks/{bookmark}/retry', [BookmarkProcessingController::class, 'retry'])->name('bookmarks.retry');
     Route::post('bookmarks/{bookmark}/reprocess', [BookmarkProcessingController::class, 'reprocess'])->name('bookmarks.reprocess');
+    Route::put('bookmarks/{bookmark}/favourite', [BookmarkMarkController::class, 'favourite'])->name('bookmarks.favourite.store');
+    Route::delete('bookmarks/{bookmark}/favourite', [BookmarkMarkController::class, 'unfavourite'])->name('bookmarks.favourite.destroy');
+    Route::put('bookmarks/{bookmark}/read', [BookmarkMarkController::class, 'read'])->name('bookmarks.read.store');
+    Route::delete('bookmarks/{bookmark}/read', [BookmarkMarkController::class, 'unread'])->name('bookmarks.read.destroy');
+    Route::put('bookmarks/{bookmark}/note', BookmarkNoteController::class)->name('bookmarks.note.update');
     Route::post('bookmarks/{bookmark}/tags', [BookmarkTagController::class, 'store'])->name('bookmarks.tags.store');
     Route::delete('bookmarks/{bookmark}/tags/{tag}', [BookmarkTagController::class, 'destroy'])
         ->where('tag', '.+')
