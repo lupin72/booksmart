@@ -21,5 +21,8 @@ final readonly class BookmarkDetail
         public array $tags,
         public string $capturedAt,
         public array $userTags = [],
+        public bool $favourite = false,
+        public bool $read = false,
+        public ?string $note = null,
     ) {}
 }

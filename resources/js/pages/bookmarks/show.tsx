@@ -1,4 +1,6 @@
 import { Head, router } from '@inertiajs/react';
+import { BookmarkMarks } from '@/components/bookmark-marks';
+import { BookmarkNote } from '@/components/bookmark-note';
 import { BookmarkTags } from '@/components/bookmark-tags';
 import Heading from '@/components/heading';
 import {
@@ -73,6 +75,11 @@ export default function BookmarkShow({
                         description={bookmark.url}
                     />
                     <div className="flex flex-wrap items-center gap-4">
+                        <BookmarkMarks
+                            bookmarkId={bookmark.id}
+                            favourite={bookmark.favourite}
+                            read={bookmark.read}
+                        />
                         <a
                             href={bookmark.url}
                             target="_blank"
@@ -192,6 +199,8 @@ export default function BookmarkShow({
                     tags={bookmark.tags}
                     userTags={bookmark.userTags}
                 />
+
+                <BookmarkNote bookmarkId={bookmark.id} note={bookmark.note} />
 
                 {content && (
                     <section className="space-y-3">
