@@ -4,7 +4,7 @@ namespace App\Identity\Infrastructure;
 
 use App\Identity\Domain\AiProvider;
 use App\Identity\Domain\ProviderCredentialRepository;
-use App\Identity\Domain\ProviderKey;
+use App\Identity\Domain\ProviderCredentialValue;
 use App\Identity\Domain\WorkspaceId;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Database\ConnectionInterface;
@@ -19,7 +19,7 @@ final readonly class DatabaseProviderCredentialRepository implements ProviderCre
         private Encrypter $encrypter,
     ) {}
 
-    public function find(WorkspaceId $workspaceId, AiProvider $provider): ?ProviderKey
+    public function find(WorkspaceId $workspaceId, AiProvider $provider): ?ProviderCredentialValue
     {
         $encrypted = $this->db->table('workspace_provider_credentials')
             ->where('workspace_id', $workspaceId->value)
@@ -27,11 +27,11 @@ final readonly class DatabaseProviderCredentialRepository implements ProviderCre
             ->value('encrypted_key');
 
         return is_string($encrypted)
-            ? ProviderKey::fromString($this->encrypter->decryptString($encrypted))
+            ? ProviderCredentialValue::fromString($this->encrypter->decryptString($encrypted))
             : null;
     }
 
-    public function put(WorkspaceId $workspaceId, AiProvider $provider, ProviderKey $key): void
+    public function put(WorkspaceId $workspaceId, AiProvider $provider, ProviderCredentialValue $key): void
     {
         $now = now();
 

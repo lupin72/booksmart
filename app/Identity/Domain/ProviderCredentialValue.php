@@ -6,10 +6,10 @@ use InvalidArgumentException;
 use SensitiveParameter;
 
 /**
- * The secret of one Provider Credential. It never prints itself: string
+ * The value of one Provider Credential (what the provider issued). It never prints itself: string
  * casts and dumps show a placeholder; call reveal() to use it.
  */
-final readonly class ProviderKey
+final readonly class ProviderCredentialValue
 {
     private function __construct(private string $secret) {}
 

@@ -19,7 +19,7 @@ import { index, show } from '@/routes/bookmarks';
 import type {
     BookmarkFilterChoices,
     BookmarkFilters as Filters,
-    BookmarkListItem,
+    ListedBookmark,
 } from '@/types';
 
 export default function BookmarksIndex({
@@ -29,7 +29,7 @@ export default function BookmarksIndex({
     importSources,
     imports,
 }: {
-    bookmarks: BookmarkListItem[];
+    bookmarks: ListedBookmark[];
     filters: Filters;
     filterChoices: BookmarkFilterChoices;
     importSources: ImportSource[];

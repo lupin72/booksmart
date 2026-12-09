@@ -4,7 +4,7 @@ namespace App\Identity\Application;
 
 use App\Identity\Domain\AiProvider;
 use App\Identity\Domain\ProviderCredentialRepository;
-use App\Identity\Domain\ProviderKey;
+use App\Identity\Domain\ProviderCredentialValue;
 use App\Identity\Domain\WorkspaceId;
 use SensitiveParameter;
 
@@ -17,6 +17,6 @@ final readonly class SaveProviderCredential
 
     public function handle(WorkspaceId $workspaceId, AiProvider $provider, #[SensitiveParameter] string $key): void
     {
-        $this->credentials->put($workspaceId, $provider, ProviderKey::fromString($key));
+        $this->credentials->put($workspaceId, $provider, ProviderCredentialValue::fromString($key));
     }
 }

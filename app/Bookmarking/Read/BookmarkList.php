@@ -16,7 +16,7 @@ final readonly class BookmarkList
     public function __construct(private ConnectionInterface $db) {}
 
     /**
-     * @return list<BookmarkListItem>
+     * @return list<ListedBookmark>
      */
     public function inWorkspace(WorkspaceId $workspaceId, BookmarkFilters $filters = new BookmarkFilters): array
     {
@@ -29,7 +29,7 @@ final readonly class BookmarkList
 
         $tags = BookmarkTags::of($this->db, $workspaceId, array_map(fn (object $row) => $row->id, $rows));
 
-        return array_map(fn (object $row) => new BookmarkListItem(
+        return array_map(fn (object $row) => new ListedBookmark(
             id: $row->id,
             url: $row->url,
             title: $row->title,

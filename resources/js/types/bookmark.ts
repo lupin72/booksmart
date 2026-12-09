@@ -12,7 +12,7 @@ export type Processing = {
     failureReason: string | null;
 };
 
-export type BookmarkListItem = {
+export type ListedBookmark = {
     id: string;
     url: string;
     title: string | null;
@@ -41,7 +41,7 @@ export type BookmarkFilterChoices = {
     states: ProcessingState[];
 };
 
-export type BookmarkDetail = BookmarkListItem & {
+export type BookmarkDetail = ListedBookmark & {
     author: string | null;
     publishedAt: string | null;
     language: string | null;

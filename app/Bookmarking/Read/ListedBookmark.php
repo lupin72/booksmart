@@ -2,7 +2,7 @@
 
 namespace App\Bookmarking\Read;
 
-final readonly class BookmarkListItem
+final readonly class ListedBookmark
 {
     /**
      * @param  list<string>  $tags

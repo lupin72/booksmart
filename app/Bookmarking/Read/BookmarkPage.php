@@ -5,7 +5,7 @@ namespace App\Bookmarking\Read;
 final readonly class BookmarkPage
 {
     /**
-     * @param  list<BookmarkListItem>  $bookmarks
+     * @param  list<ListedBookmark>  $bookmarks
      */
     public function __construct(
         public array $bookmarks,

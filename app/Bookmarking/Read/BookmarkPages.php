@@ -30,7 +30,7 @@ final readonly class BookmarkPages
         $tags = BookmarkTags::of($this->db, $workspaceId, array_map(fn (object $row) => $row->id, $rows));
 
         return new BookmarkPage(
-            bookmarks: array_map(fn (object $row) => new BookmarkListItem(
+            bookmarks: array_map(fn (object $row) => new ListedBookmark(
                 id: $row->id,
                 url: $row->url,
                 title: $row->title,
