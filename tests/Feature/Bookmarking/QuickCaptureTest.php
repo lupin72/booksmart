@@ -11,10 +11,22 @@ beforeEach(function () {
     Http::fake(['example.com/*' => Http::response('<html><body>page</body></html>', 200, ['Content-Type' => 'text/html'])]);
 });
 
+/**
+ * The address the Member's bookmarklet opens for a page (it runs on that
+ * page, so the browser reports the request as cross-site).
+ */
+function bookmarkletAddress(string $pageUrl): string
+{
+    $bookmarklet = (string) test()->get('/settings/quick-capture')->inertiaProps('bookmarklet');
+    preg_match("~location\\.href='([^']+)'~", $bookmarklet, $match);
+
+    return $match[1].urlencode($pageUrl);
+}
+
 test('the bookmarklet Captures the page it is clicked on and confirms it', function () {
     $this->actingAs(User::factory()->create());
 
-    $response = $this->get('/capture?url='.urlencode('https://example.com/articles/hello'));
+    $response = $this->withHeader('Sec-Fetch-Site', 'cross-site')->get(bookmarkletAddress('https://example.com/articles/hello'));
 
     $response->assertRedirect();
 
@@ -38,7 +50,7 @@ test('a Member who is not signed in signs in first and the Capture then complete
 
     $this->get(route('bookmarks.index'))->assertInertia(fn (Assert $page) => $page->has('bookmarks', 0));
 
-    $this->get($this->get($capture)->headers->get('Location'))
+    $this->get($this->withHeader('Sec-Fetch-Site', 'same-origin')->get($capture)->headers->get('Location'))
         ->assertInertia(fn (Assert $page) => $page
             ->component('bookmarks/show')
             ->where('bookmark.url', 'https://example.com/articles/hello')
@@ -62,8 +74,51 @@ test('a Member is offered a bookmarklet that opens Quick Capture with the curren
     $this->get('/settings/quick-capture')
         ->assertInertia(fn (Assert $page) => $page
             ->component('settings/quick-capture')
-            ->where('bookmarklet', "javascript:(()=>{location.href='".url('/capture')."?url='+encodeURIComponent(location.href)})()")
         );
+
+    expect(bookmarkletAddress('https://example.com/a'))->toStartWith(url('/capture').'?')->toEndWith('&url='.urlencode('https://example.com/a'));
+});
+
+test('another site cannot make a signed-in Member Capture: the Member confirms first', function (?string $fetchSite) {
+    $this->actingAs(User::factory()->create());
+
+    $request = $fetchSite === null ? $this : $this->withHeader('Sec-Fetch-Site', $fetchSite);
+    $request->get('/capture?url='.urlencode('https://example.com/articles/planted'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('bookmarks/confirm-capture')
+            ->where('url', 'https://example.com/articles/planted')
+            ->has('workspace')
+        );
+
+    $this->get(route('bookmarks.index'))->assertInertia(fn (Assert $page) => $page->has('bookmarks', 0));
+
+    $this->post(route('bookmarks.store'), ['url' => 'https://example.com/articles/planted'])->assertRedirect();
+    $this->get(route('bookmarks.index'))->assertInertia(fn (Assert $page) => $page->has('bookmarks', 1));
+})->with([
+    'a link on another site' => ['cross-site'],
+    'a sibling subdomain' => ['same-site'],
+    'a browser that sends no fetch metadata' => [null],
+]);
+
+test("another Member's bookmarklet address does not skip the confirmation", function () {
+    $this->actingAs(User::factory()->create());
+    $othersBookmarklet = bookmarkletAddress('https://example.com/articles/planted');
+
+    $this->actingAs(User::factory()->create())
+        ->withHeader('Sec-Fetch-Site', 'cross-site')
+        ->get($othersBookmarklet)
+        ->assertInertia(fn (Assert $page) => $page->component('bookmarks/confirm-capture'));
+});
+
+test('a link shared from the phone share sheet (no initiating site) is Captured straight away', function () {
+    $this->actingAs(User::factory()->create());
+
+    $this->withHeader('Sec-Fetch-Site', 'none')
+        ->get('/capture?'.http_build_query(['text' => 'Look https://example.com/posts/7']))
+        ->assertRedirect();
+
+    $this->get(route('bookmarks.index'))->assertInertia(fn (Assert $page) => $page->has('bookmarks', 1));
 });
 
 test('the app is an installable PWA whose manifest declares the share target', function () {
@@ -95,7 +150,8 @@ test('the app is an installable PWA whose manifest declares the share target', f
 test('a link shared to the installed app is Captured, also when it comes inside the text', function (array $shared) {
     $this->actingAs(User::factory()->create());
 
-    $response = $this->get('/capture?'.http_build_query($shared));
+    // The share sheet opens the app with no initiating site.
+    $response = $this->withHeader('Sec-Fetch-Site', 'none')->get('/capture?'.http_build_query($shared));
 
     $this->get($response->headers->get('Location'))
         ->assertInertia(fn (Assert $page) => $page

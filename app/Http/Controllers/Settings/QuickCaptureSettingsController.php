@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -13,12 +16,17 @@ use Inertia\Response;
  */
 class QuickCaptureSettingsController extends Controller
 {
-    public function __invoke(): Response
+    /**
+     * The bookmarklet runs on the page being saved, so its request to Quick
+     * Capture is cross-site: its address is signed for this Member, which
+     * lets it Capture without the confirmation other sites' links get.
+     */
+    public function __invoke(#[CurrentUser] User $user): Response
     {
-        $capture = route('quick-capture');
+        $capture = URL::signedRoute('quick-capture', ['member' => $user->id]);
 
         return Inertia::render('settings/quick-capture', [
-            'bookmarklet' => "javascript:(()=>{location.href='{$capture}?url='+encodeURIComponent(location.href)})()",
+            'bookmarklet' => "javascript:(()=>{location.href='{$capture}&url='+encodeURIComponent(location.href)})()",
         ]);
     }
 }
