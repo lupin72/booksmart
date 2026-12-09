@@ -9,6 +9,7 @@ use App\Bookmarking\Domain\BookmarkRepository;
 use App\Bookmarking\Domain\ProcessingLine;
 use App\Bookmarking\Domain\ProcessingState;
 use App\Bookmarking\Domain\ProcessingStep;
+use App\Bookmarking\Read\ReadyBookmarks;
 use Illuminate\Contracts\Events\Dispatcher;
 
 /**
@@ -26,6 +27,7 @@ final readonly class ProcessingSteps
         private BookmarkRepository $bookmarks,
         private ProcessingLine $line,
         private Dispatcher $events,
+        private ReadyBookmarks $readyBookmarks,
     ) {}
 
     /**
@@ -97,7 +99,7 @@ final readonly class ProcessingSteps
     public function completeIndexing(string $bookmarkId): void
     {
         $bookmark = $this->load($bookmarkId);
-        $bookmark->completeIndexing();
+        $bookmark->completeIndexing($this->readyBookmarks->find($bookmark->workspaceId, $bookmark->id->value));
         $this->save($bookmark);
     }
 

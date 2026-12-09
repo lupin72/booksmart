@@ -3,6 +3,7 @@
 namespace App\Identity\Read;
 
 use App\Identity\Edition;
+use Booksmart\Contracts\Exports\BookmarkExporter;
 use Booksmart\Contracts\Guardrails\InputGuardrail;
 use Booksmart\Contracts\Guardrails\OutputGuardrail;
 use Booksmart\Contracts\Ingestion\ContentExtractor;
@@ -62,7 +63,7 @@ final class InstalledPlugins
      *
      * @template T of object
      *
-     * @param  class-string<T>  $contract  ContentExtractor, BookmarkSource, Transcriber, InputGuardrail or OutputGuardrail
+     * @param  class-string<T>  $contract  ContentExtractor, BookmarkSource, Transcriber, InputGuardrail, OutputGuardrail or BookmarkExporter
      * @return list<PluginExtension<T>>
      */
     public function extensions(string $contract): array
@@ -95,6 +96,7 @@ final class InstalledPlugins
             Transcriber::class => $extensions->transcriber === null ? [] : [$extensions->transcriber],
             InputGuardrail::class => $extensions->inputGuardrails,
             OutputGuardrail::class => $extensions->outputGuardrails,
+            BookmarkExporter::class => $extensions->bookmarkExporters,
             default => throw new LogicException("{$contract} is not a Plugin extension point."),
         };
     }

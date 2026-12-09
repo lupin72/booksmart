@@ -10,6 +10,7 @@ final readonly class PluginSummary
 {
     /**
      * @param  list<array{key: string, label: string, help: string, secret: bool, configured: bool, value: ?string}>  $settings
+     * @param  list<array{name: string, url: string}>  $exports  the exports Owners can download (enabled Plugins only)
      */
     public function __construct(
         public string $id,
@@ -18,5 +19,6 @@ final readonly class PluginSummary
         public bool $available,
         public bool $enabled,
         public array $settings,
+        public array $exports = [],
     ) {}
 }

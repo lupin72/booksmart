@@ -11,7 +11,9 @@ use Booksmart\Contracts\Events\BookmarkIndexed;
 use Booksmart\Contracts\Events\BookmarkNoteEdited;
 use Booksmart\Contracts\Events\BookmarkProcessingFailed;
 use Booksmart\Contracts\Events\BookmarkProcessingResumed;
+use Booksmart\Contracts\Events\BookmarkTagsEdited;
 use Booksmart\Contracts\Events\ContentExtracted;
+use Booksmart\Contracts\Events\ReadyBookmark;
 use InvalidArgumentException;
 
 /**
@@ -138,9 +140,11 @@ final class Bookmark
     {
         $tag = self::normaliseTag($tag) ?? throw new InvalidArgumentException('A tag cannot be blank.');
 
+        $before = $this->tags();
         $this->suggestedTags = self::without($this->suggestedTags, [$tag]);
         $this->removedTags = self::without($this->removedTags, [$tag]);
         $this->userTags = self::sorted([...self::without($this->userTags, [$tag]), $tag]);
+        $this->recordTagsEdited($before);
     }
 
     /**
@@ -154,9 +158,21 @@ final class Bookmark
             return;
         }
 
+        $before = $this->tags();
         $this->userTags = self::without($this->userTags, [$tag]);
         $this->suggestedTags = self::without($this->suggestedTags, [$tag]);
         $this->removedTags = self::sorted([...self::without($this->removedTags, [$tag]), $tag]);
+        $this->recordTagsEdited($before);
+    }
+
+    /**
+     * Every tag of the Bookmark, User Tags and Suggested Tags, in alphabetical order.
+     *
+     * @return list<string>
+     */
+    public function tags(): array
+    {
+        return self::sorted(array_values(array_unique([...$this->userTags, ...$this->suggestedTags])));
     }
 
     public function isFavourite(): bool
@@ -207,7 +223,7 @@ final class Bookmark
         }
 
         $this->note = $note;
-        $this->record(new BookmarkNoteEdited($this->id->value, $this->workspaceId->value));
+        $this->record(new BookmarkNoteEdited($this->id->value, $this->workspaceId->value, $note));
     }
 
     /**
@@ -265,11 +281,13 @@ final class Bookmark
 
     /**
      * The Bookmark is indexed for Search: it is Ready.
+     *
+     * @param  ?ReadyBookmark  $ready  the Bookmark with its Digest, handed to Plugins in BookmarkIndexed
      */
-    public function completeIndexing(): void
+    public function completeIndexing(?ReadyBookmark $ready = null): void
     {
         $this->processing = $this->processing->complete(ProcessingStep::Indexing);
-        $this->record(new BookmarkIndexed($this->id->value, $this->workspaceId->value));
+        $this->record(new BookmarkIndexed($this->id->value, $this->workspaceId->value, $ready));
     }
 
     public function failStep(ProcessingStep $step, string $reason): void
@@ -326,6 +344,16 @@ final class Bookmark
         [$events, $this->events] = [$this->events, []];
 
         return $events;
+    }
+
+    /**
+     * @param  list<string>  $before  the tags before the edit
+     */
+    private function recordTagsEdited(array $before): void
+    {
+        if ($this->tags() !== $before) {
+            $this->record(new BookmarkTagsEdited($this->id->value, $this->workspaceId->value, $this->tags()));
+        }
     }
 
     private function record(BookmarkEvent $event): void

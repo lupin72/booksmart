@@ -51,7 +51,6 @@ test('the installed Plugin is listed for Owners, disabled until they enable it',
 
     $this->get(route('plugins.index'))->assertInertia(fn (Assert $page) => $page
         ->component('settings/plugins')
-        ->has('plugins', 1)
         ->where('plugins.0.id', 'fixture')
         ->where('plugins.0.name', 'Fixture')
         ->where('plugins.0.description', 'Implements every extension point, for tests.')

@@ -1,0 +1,26 @@
+{
+    "name": "booksmart/plugin-export-markdown",
+    "description": "A Booksmart Plugin: download a Workspace's Bookmarks as Markdown files with frontmatter, for an Obsidian vault.",
+    "type": "library",
+    "license": "AGPL-3.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "ext-zip": "*",
+        "booksmart/contracts": "^1.1",
+        "illuminate/database": "^13.0",
+        "illuminate/support": "^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Booksmart\\Plugins\\ExportMarkdown\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Booksmart\\Plugins\\ExportMarkdown\\ExportMarkdownServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable"
+}

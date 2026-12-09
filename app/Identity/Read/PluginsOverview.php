@@ -4,6 +4,7 @@ namespace App\Identity\Read;
 
 use App\Identity\Domain\WorkspaceId;
 use App\Identity\Domain\WorkspacePluginRepository;
+use Booksmart\Contracts\Exports\BookmarkExporter;
 use Booksmart\Contracts\Plugins\Setting;
 
 /**
@@ -15,6 +16,7 @@ final readonly class PluginsOverview
     public function __construct(
         private InstalledPlugins $installed,
         private WorkspacePluginRepository $workspacePlugins,
+        private PluginExports $exports,
     ) {}
 
     /**
@@ -41,6 +43,10 @@ final readonly class PluginsOverview
                     'configured' => isset($values[$setting->key]),
                     'value' => $setting->secret ? null : ($values[$setting->key] ?? null),
                 ], $plugin->settings()),
+                exports: array_map(fn (BookmarkExporter $exporter) => [
+                    'name' => $exporter->name(),
+                    'url' => route('plugins.exports.download', [$plugin->id(), $exporter->id()]),
+                ], $this->exports->of($workspaceId, $plugin->id())),
             );
         }
 

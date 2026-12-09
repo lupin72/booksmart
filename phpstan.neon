@@ -11,5 +11,7 @@ parameters:
         - routes/
         - packages/contracts/src/
         - packages/plugin-fixture/src/
+        - packages/plugin-export-markdown/src/
+        - packages/plugin-export-markdown/database/
 
     level: max

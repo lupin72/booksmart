@@ -29,6 +29,7 @@ dataset('owner-only routes', [
     'Plugins page' => fn () => ['get', route('plugins.index'), []],
     'enable a Plugin' => fn () => ['put', route('plugins.enabled.update', 'fixture'), ['enabled' => true]],
     'configure a Plugin' => fn () => ['put', route('plugins.settings.update', 'fixture'), ['settings' => ['greeting' => 'Member wording.']]],
+    'download a Plugin export' => fn () => ['get', route('plugins.exports.download', ['export-markdown', 'obsidian']), []],
     'Workspace page' => fn () => ['get', route('workspace.edit'), []],
     'export the Workspace' => fn () => ['post', route('workspace.export'), []],
     'delete the Workspace' => fn () => ['delete', route('workspace.destroy'), ['password' => 'password']],

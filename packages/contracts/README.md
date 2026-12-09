@@ -11,7 +11,11 @@ A Plugin is a Composer package with a Laravel service provider listed under `ext
     "name": "acme/booksmart-plugin-example",
     "require": { "php": "^8.4", "booksmart/contracts": "^1.0" },
     "autoload": { "psr-4": { "Acme\\BooksmartExample\\": "src/" } },
-    "extra": { "laravel": { "providers": ["Acme\\BooksmartExample\\ExampleServiceProvider"] } }
+    "extra": {
+        "laravel": {
+            "providers": ["Acme\\BooksmartExample\\ExampleServiceProvider"]
+        }
+    }
 }
 ```
 
@@ -55,16 +59,17 @@ Owners enable, disable and configure each installed Plugin per Workspace (Settin
 
 ### Extension points
 
-| Contract | Declared as | What it does |
-| --- | --- | --- |
+| Contract                     | Declared as         | What it does                                                                                                                                                                       |
+| ---------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Ingestion\ContentExtractor` | `contentExtractors` | Extracts Content for the URLs it `claims()`; asked by descending `priority()` with the core's (the generic article extractor has priority 0). Fetch with `Http\GuardedHttpClient`. |
-| `Sources\BookmarkSource` | `bookmarkSources` | Reads an uploaded file into `SourceEntry`s for an Import; tags become User Tags. |
-| `Ingestion\Transcriber` | `transcriber` | Transcribes audio chunks instead of the core's Transcriber. |
-| `Guardrails\InputGuardrail` | `inputGuardrails` | Checks (and may clean) Content before Enrichment; can Flag the Bookmark. |
-| `Guardrails\OutputGuardrail` | `outputGuardrails` | Checks each Digest; can Flag the Bookmark or reject the Digest. |
-| listeners of `Events\*` | `listeners` | Receive the public Bookmark events (`ShouldQueue` listeners run on the queue). |
+| `Sources\BookmarkSource`     | `bookmarkSources`   | Reads an uploaded file into `SourceEntry`s for an Import; tags become User Tags.                                                                                                   |
+| `Ingestion\Transcriber`      | `transcriber`       | Transcribes audio chunks instead of the core's Transcriber.                                                                                                                        |
+| `Guardrails\InputGuardrail`  | `inputGuardrails`   | Checks (and may clean) Content before Enrichment; can Flag the Bookmark.                                                                                                           |
+| `Guardrails\OutputGuardrail` | `outputGuardrails`  | Checks each Digest; can Flag the Bookmark or reject the Digest.                                                                                                                    |
+| listeners of `Events\*`      | `listeners`         | Receive the public Bookmark events (`ShouldQueue` listeners run on the queue).                                                                                                     |
+| `Exports\BookmarkExporter`   | `bookmarkExporters` | Writes a file of the Workspace's Bookmarks that Owners download from the Plugins settings page (since 1.1).                                                                        |
 
-Public events: `BookmarkCaptured`, `ContentExtracted`, `BookmarkEnriched`, `BookmarkIndexed` (the Bookmark is Ready), `BookmarkProcessingFailed`, `BookmarkProcessingResumed` (Retry or Reprocess), `BookmarkNoteEdited` and `BookmarkDeleted` (remove anything kept about the Bookmark). Every event carries `bookmarkId` and `workspaceId`.
+Public events: `BookmarkCaptured`, `ContentExtracted`, `BookmarkEnriched`, `BookmarkIndexed` (the Bookmark is Ready; carries it as a `ReadyBookmark` since 1.1), `BookmarkProcessingFailed`, `BookmarkProcessingResumed` (Retry or Reprocess), `BookmarkNoteEdited` (with the Note since 1.1), `BookmarkTagsEdited` (since 1.1) and `BookmarkDeleted` (remove anything kept about the Bookmark). Every event carries `bookmarkId` and `workspaceId`. A Plugin never reads Booksmart's storage: to export or mirror Bookmarks, keep your own copy from these events (see `booksmart/plugin-export-markdown`).
 
 ### Settings
 
@@ -78,4 +83,4 @@ This package follows [Semantic Versioning](https://semver.org) strictly, from 1.
 - **Minor**: additions a Plugin may ignore: new classes, new events, new optional constructor parameters with defaults at the end of value objects, new methods on classes the core implements (`GuardedHttpClient`, `PluginSettings`).
 - **Major**: anything else, notably a new method on an interface Plugins implement (`ContentExtractor`, `BookmarkSource`, `Transcriber`, the Guardrails, `Plugin`), a changed signature, a removed class, event or property.
 
-Require it as `^1.0`. Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Require it as `^1.1`. Changes are listed in [CHANGELOG.md](CHANGELOG.md).

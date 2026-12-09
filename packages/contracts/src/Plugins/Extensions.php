@@ -3,6 +3,7 @@
 namespace Booksmart\Contracts\Plugins;
 
 use Booksmart\Contracts\Events\BookmarkEvent;
+use Booksmart\Contracts\Exports\BookmarkExporter;
 use Booksmart\Contracts\Guardrails\InputGuardrail;
 use Booksmart\Contracts\Guardrails\OutputGuardrail;
 use Booksmart\Contracts\Ingestion\ContentExtractor;
@@ -23,6 +24,8 @@ use Booksmart\Contracts\Sources\BookmarkSource;
  *   implement Laravel's `ShouldQueue` to run on the queue. Do not register
  *   listeners with `Event::listen()` yourself: they would also run for
  *   Workspaces that disabled the Plugin.
+ * - BookmarkExporters (since 1.1) are offered to the Owners of those
+ *   Workspaces for download on the Plugins settings page.
  */
 final readonly class Extensions
 {
@@ -33,6 +36,7 @@ final readonly class Extensions
      * @param  list<class-string<InputGuardrail>>  $inputGuardrails
      * @param  list<class-string<OutputGuardrail>>  $outputGuardrails
      * @param  array<class-string<BookmarkEvent>, list<class-string>>  $listeners  event class => listener classes
+     * @param  list<class-string<BookmarkExporter>>  $bookmarkExporters
      */
     public function __construct(
         public array $contentExtractors = [],
@@ -41,6 +45,7 @@ final readonly class Extensions
         public array $inputGuardrails = [],
         public array $outputGuardrails = [],
         public array $listeners = [],
+        public array $bookmarkExporters = [],
     ) {}
 
     /**
@@ -57,6 +62,7 @@ final readonly class Extensions
             ...$this->inputGuardrails,
             ...$this->outputGuardrails,
             ...array_merge(...array_values($this->listeners)),
+            ...$this->bookmarkExporters,
         ]));
     }
 }

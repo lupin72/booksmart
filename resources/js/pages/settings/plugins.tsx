@@ -16,6 +16,11 @@ type PluginSetting = {
     value: string | null;
 };
 
+type PluginExport = {
+    name: string;
+    url: string;
+};
+
 type Plugin = {
     id: string;
     name: string;
@@ -23,6 +28,7 @@ type Plugin = {
     available: boolean;
     enabled: boolean;
     settings: PluginSetting[];
+    exports: PluginExport[];
 };
 
 export default function Plugins({ plugins }: { plugins: Plugin[] }) {
@@ -87,6 +93,23 @@ export default function Plugins({ plugins }: { plugins: Plugin[] }) {
                                     {plugin.enabled ? 'Disable' : 'Enable'}
                                 </Button>
                             </div>
+
+                            {plugin.exports.length > 0 && (
+                                <div className="flex flex-wrap gap-2">
+                                    {plugin.exports.map((pluginExport) => (
+                                        <Button
+                                            key={pluginExport.url}
+                                            variant="outline"
+                                            size="sm"
+                                            asChild
+                                        >
+                                            <a href={pluginExport.url} download>
+                                                Download {pluginExport.name}
+                                            </a>
+                                        </Button>
+                                    ))}
+                                </div>
+                            )}
 
                             {plugin.settings.length > 0 && (
                                 <Form

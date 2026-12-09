@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "db8e845c428df0128bcea3c423dea417",
+    "content-hash": "a4020b4094216a075761d572951e2fbc",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -136,11 +136,11 @@
         },
         {
             "name": "booksmart/contracts",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "dist": {
                 "type": "path",
                 "url": "packages/contracts",
-                "reference": "213b98968c33369afc173e72636a1d540363c1ec"
+                "reference": "4335800517cc2a6bc59f25c68b543a0c2f47f903"
             },
             "require": {
                 "php": "^8.4"
@@ -160,6 +160,43 @@
                 "contracts",
                 "plugin"
             ],
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "booksmart/plugin-export-markdown",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/plugin-export-markdown",
+                "reference": "a53e1c2cbf5aa867d22a35541b9732b5a57bf2e2"
+            },
+            "require": {
+                "booksmart/contracts": "^1.1",
+                "ext-zip": "*",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Booksmart\\Plugins\\ExportMarkdown\\ExportMarkdownServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Booksmart\\Plugins\\ExportMarkdown\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-or-later"
+            ],
+            "description": "A Booksmart Plugin: download a Workspace's Bookmarks as Markdown files with frontmatter, for an Obsidian vault.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -15126,6 +15163,7 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
+        "booksmart/plugin-export-markdown": 20,
         "booksmart/plugin-fixture": 20
     },
     "prefer-stable": true,
