@@ -82,6 +82,7 @@ All settings are environment variables in `deploy/.env`; `deploy/.env.example` l
 | `AI_DEFAULT_FOR_EMBEDDINGS`                            | `openai`                        | Who computes the embeddings for Search (`openai` or `ollama`).                              |
 | `BOOKSMART_MEDIA_MAX_DURATION_SECONDS`                 | `10800` (3 h)                   | Longest recording Booksmart transcribes.                                                    |
 | `HORIZON_MAX_PROCESSES`, `HORIZON_MEDIA_MAX_PROCESSES` | `10`, `4`                       | Parallel Processing steps, and parallel downloads and transcriptions.                       |
+| `BOOKSMART_EMBEDDINGS_DIMENSIONS`                      | `768`                           | Vector size of the embedding model; fits `nomic-embed-text` and `text-embedding-3-small`.   |
 | `COMPOSE_PROFILES`                                     | (none)                          | `ollama` starts the Ollama service with the others.                                         |
 
 The image always runs as the self-hosted edition (`BOOKSMART_EDITION=self-hosted`).
@@ -119,7 +120,7 @@ Booksmart uses AI for three things, each configured on its own:
 
 Each provider needs its key in `.env`: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`. Owners can also save their Workspace's own Provider Credentials (Anthropic, OpenAI) under Settings; a Workspace's own credentials always take precedence over the instance's (ADR-0003).
 
-The embedding model is fixed per installation (ADR-0004): choose it before you save many Bookmarks. Changing it later means re-embedding every Bookmark.
+The embedding model is fixed per installation (ADR-0004): choose it before you save many Bookmarks. The provider is `AI_DEFAULT_FOR_EMBEDDINGS` and the model is that provider's default embeddings model (`text-embedding-3-small` for `openai`, `OLLAMA_EMBEDDING_MODEL` for `ollama`). `BOOKSMART_EMBEDDINGS_DIMENSIONS` (default `768`) must match what the model returns: `nomic-embed-text` gives 768, `text-embedding-3-small` is shortened to it; for another Ollama model set its native size (e.g. 1024 for `mxbai-embed-large`). Set it before the first start: it sizes the vector columns, and changing it later needs a new migration. Changing only the model (same size) means re-embedding every Bookmark: `docker compose exec app php artisan booksmart:reembed`.
 
 ### Claude subscription token
 
