@@ -9,6 +9,7 @@ use Booksmart\Contracts\Events\BookmarkIndexed;
 use Booksmart\Contracts\Events\BookmarkNoteEdited;
 use Booksmart\Contracts\Events\BookmarkProcessingFailed;
 use Booksmart\Contracts\Events\BookmarkProcessingResumed;
+use Booksmart\Contracts\Events\BookmarkTagsEdited;
 use Booksmart\Contracts\Events\ContentExtracted;
 use Booksmart\Contracts\Plugins\Extensions;
 use Booksmart\Contracts\Plugins\Plugin;
@@ -49,8 +50,11 @@ final class FixturePlugin implements Plugin
             BookmarkNoteEdited::class,
             BookmarkProcessingFailed::class,
             BookmarkProcessingResumed::class,
+            BookmarkTagsEdited::class,
             BookmarkDeleted::class,
         ];
+        $listeners = array_fill_keys($events, [RecordBookmarkEvent::class]);
+        $listeners[BookmarkTagsEdited::class][] = KeepBookmarkTags::class;
 
         return new Extensions(
             contentExtractors: [FixtureExtractor::class],
@@ -58,7 +62,8 @@ final class FixturePlugin implements Plugin
             transcriber: FixtureTranscriber::class,
             inputGuardrails: [FixtureInputGuardrail::class],
             outputGuardrails: [FixtureOutputGuardrail::class],
-            listeners: array_fill_keys($events, [RecordBookmarkEvent::class]),
+            listeners: $listeners,
+            bookmarkExporters: [TagsExporter::class],
         );
     }
 }

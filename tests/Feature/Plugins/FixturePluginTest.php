@@ -5,6 +5,7 @@ use App\Models\User;
 use Booksmart\Plugins\Fixture\ReceivedEvents;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Tests\Support\ArticlePage;
 
 /*
@@ -44,6 +45,7 @@ function enableFixturePlugin(): void
 
 beforeEach(function () {
     ReceivedEvents::$events = [];
+    ReceivedEvents::$tags = [];
 });
 
 test('the installed Plugin is listed for Owners, disabled until they enable it', function () {
@@ -134,6 +136,7 @@ test('an enabled Plugin receives the public Bookmark events of the Workspace, wi
     $show = (string) $this->post(route('bookmarks.store'), ['url' => FIXTURE_URL])->headers->get('Location');
     $bookmarkId = basename($show);
     $this->put(route('bookmarks.note.update', $bookmarkId), ['note' => 'Read again.']);
+    $this->post(route('bookmarks.tags.store', $bookmarkId), ['tag' => 'keep']);
     $this->delete(route('bookmarks.destroy', $bookmarkId));
 
     expect(ReceivedEvents::for($bookmarkId))->toBe([
@@ -142,6 +145,7 @@ test('an enabled Plugin receives the public Bookmark events of the Workspace, wi
         'BookmarkEnriched',
         'BookmarkIndexed',
         'BookmarkNoteEdited',
+        'BookmarkTagsEdited',
         'BookmarkDeleted',
     ])->and(array_values(array_unique(array_column(ReceivedEvents::$events, 'greeting'))))->toBe(['Hi.'])
         ->and(array_values(array_unique(array_column(ReceivedEvents::$events, 'workspaceId'))))->toBe([$owner->current_workspace_id]);
@@ -157,4 +161,27 @@ test("a disabled Plugin's listeners receive nothing", function () {
     $this->post(route('bookmarks.store'), ['url' => FIXTURE_URL]);
 
     expect(ReceivedEvents::$events)->toBe([]);
+});
+
+test("an enabled Plugin's BookmarkExporter is offered to Owners and exports what its BookmarkTagsEdited listener kept", function () {
+    serveFixturePage();
+    DigestAgent::fake([fixtureDigest()]);
+    $this->actingAs(User::factory()->create());
+
+    $this->get(route('plugins.exports.download', ['fixture', 'tags']))->assertNotFound();
+
+    enableFixturePlugin();
+    $bookmarkId = basename((string) $this->post(route('bookmarks.store'), ['url' => FIXTURE_URL])->headers->get('Location'));
+    $this->post(route('bookmarks.tags.store', $bookmarkId), ['tag' => 'Keep Me']);
+
+    $this->get(route('plugins.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('plugins.0.exports', [['name' => 'Tags (JSON)', 'url' => route('plugins.exports.download', ['fixture', 'tags'])]])
+    );
+
+    $download = $this->get(route('plugins.exports.download', ['fixture', 'tags']))->assertOk()->assertDownload('fixture-tags.json');
+    $file = $download->baseResponse;
+    assert($file instanceof BinaryFileResponse);
+
+    expect(json_decode((string) file_get_contents($file->getFile()->getPathname()), true))
+        ->toBe([$bookmarkId => ['keep me', 'notes']]);
 });

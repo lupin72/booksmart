@@ -10,6 +10,9 @@ final class ReceivedEvents
     /** @var list<array{event: string, bookmarkId: string, workspaceId: string, greeting: ?string}> */
     public static array $events = [];
 
+    /** @var array<string, array<string, list<string>>> tags kept by KeepBookmarkTags, by Workspace id then Bookmark id */
+    public static array $tags = [];
+
     /**
      * @return list<string> the short names of the events received for the Bookmark, in order
      */
