@@ -19,7 +19,8 @@ use LogicException;
 /**
  * Hosts the installed Plugins (ADR-0006): gives each Plugin's classes their
  * own PluginSettings and registers the listeners Plugins declare, so that
- * they only receive the events of Workspaces that enabled the Plugin. Each
+ * they only receive the events of Workspaces that enabled the Plugin. PluginListeners
+ * can deliver an event to one Plugin alone. Each
  * bounded context asks InstalledPlugins for the extensions it runs
  * (ContentExtractors, Guardrails, Transcribers, BookmarkSources) and
  * EnabledPlugins for those enabled in a Workspace.
@@ -36,14 +37,16 @@ class PluginsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->scoped(InstalledPlugins::class);
+        $this->app->singleton(PluginListeners::class);
 
         $this->app->bind(PluginSettings::class, fn () => throw new LogicException(
             'PluginSettings is given only to the constructors of the classes a Plugin declares in its Extensions.'
         ));
     }
 
-    public function boot(InstalledPlugins $installed, Dispatcher $events): void
+    public function boot(InstalledPlugins $installed, Dispatcher $events, PluginListeners $pluginListeners): void
     {
+
         foreach ($installed->all() as $plugin) {
             $classes = $plugin->extensions()->classes();
 
@@ -60,6 +63,7 @@ class PluginsServiceProvider extends ServiceProvider
 
                 foreach ($listeners as $listener) {
                     $events->listen($event, $this->listenerFor($plugin, $event, $listener, $events));
+                    $pluginListeners->add($plugin->id(), $event, $listener);
                 }
             }
         }

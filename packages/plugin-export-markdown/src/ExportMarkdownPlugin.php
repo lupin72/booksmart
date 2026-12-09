@@ -24,7 +24,7 @@ final class ExportMarkdownPlugin implements Plugin
 
     public function description(): string
     {
-        return 'Download the Ready Bookmarks as Markdown files with frontmatter, Digest and Note, ready to drop into an Obsidian vault. Bookmarks become Ready in the export from the moment the Plugin is enabled.';
+        return 'Download the Ready Bookmarks as Markdown files with frontmatter, Digest and Note, ready to drop into an Obsidian vault. Bookmarks that are already Ready are added when the Plugin is enabled.';
     }
 
     public function settings(): array

@@ -2,11 +2,13 @@
 
 namespace App\Bookmarking\Read;
 
+use App\Bookmarking\Domain\ProcessingState;
 use App\Enrichment\Read\Digests;
 use App\Identity\Domain\WorkspaceId;
 use Booksmart\Contracts\ContentType;
 use Booksmart\Contracts\Events\ReadyBookmark;
 use DateTimeImmutable;
+use Illuminate\Database\ConnectionInterface;
 
 /**
  * Read side: a Bookmark with its Digest, as the public BookmarkIndexed event
@@ -17,7 +19,25 @@ final readonly class ReadyBookmarks
     public function __construct(
         private BookmarkDetails $details,
         private Digests $digests,
+        private ConnectionInterface $db,
     ) {}
+
+    /**
+     * The ids of the Workspace's Ready Bookmarks, oldest first.
+     *
+     * @return list<string>
+     */
+    public function idsIn(WorkspaceId $workspaceId): array
+    {
+        /** @var list<string> */
+        return $this->db->table('bookmarks')
+            ->where('workspace_id', $workspaceId->value)
+            ->where('processing_state', ProcessingState::Ready->value)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->pluck('id')
+            ->all();
+    }
 
     /**
      * Null when the Bookmark does not exist in the Workspace.

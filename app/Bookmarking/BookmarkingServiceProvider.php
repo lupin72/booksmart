@@ -13,6 +13,8 @@ use App\Bookmarking\Domain\ProcessingLine;
 use App\Bookmarking\Infrastructure\DatabaseBookmarkRepository;
 use App\Bookmarking\Infrastructure\DatabaseImportRepository;
 use App\Bookmarking\Infrastructure\DatabaseProcessingLine;
+use App\Bookmarking\Application\ReplayReadyBookmarks;
+use App\Identity\Application\PluginEnabled;
 use App\Identity\Application\WorkspaceDeleting;
 use Booksmart\Contracts\Events\BookmarkDeleted;
 use Booksmart\Contracts\Events\BookmarkIndexed;
@@ -41,6 +43,7 @@ class BookmarkingServiceProvider extends ServiceProvider
         Event::listen([BookmarkIndexed::class, BookmarkProcessingFailed::class, BookmarkDeleted::class], LetWaitingBookmarksIn::class);
         Event::listen(WorkspaceDeleting::class, DeleteWorkspaceBookmarks::class);
         Event::listen(WorkspaceDeleting::class, ImportFiles::class);
+        Event::listen(PluginEnabled::class, ReplayReadyBookmarks::class);
 
         // Members watching the Workspace see every Processing state change live.
         Event::listen(BroadcastProcessingChanges::EVENTS, BroadcastProcessingChanges::class);

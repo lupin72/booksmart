@@ -116,6 +116,20 @@ function splitMarkdown(string $markdown): array
     return [$frontmatter, $body];
 }
 
+test('Bookmarks that were Ready before the Plugin was enabled are in the export too', function () {
+    DigestAgent::fake([exportDigest()]);
+    $this->actingAs(User::factory()->create());
+    $earlier = captureForExport('Saved before');
+    $this->put(route('bookmarks.note.update', $earlier), ['note' => 'Written before the export existed.']);
+
+    enableExportPlugin();
+
+    $files = downloadExport();
+    expect($files)->toHaveCount(1)
+        ->and(array_key_first($files))->toStartWith('saved-before-')
+        ->and(array_values($files)[0])->toContain('Written before the export existed.');
+});
+
 test('an Owner downloads the Ready Bookmarks as Markdown files with frontmatter, Digest and Note', function () {
     DigestAgent::fake([exportDigest()]);
     $this->actingAs(User::factory()->create());
