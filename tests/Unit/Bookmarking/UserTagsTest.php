@@ -33,6 +33,8 @@ function extractAndEnrich(Bookmark $bookmark, array $suggestedTags): void
     $bookmark->completeExtraction(new BookmarkMetadata(ContentType::Article, 'The case for a slower web'));
     $bookmark->startStep(ProcessingStep::Enriching);
     $bookmark->completeEnrichment($suggestedTags, 1);
+    $bookmark->startStep(ProcessingStep::Indexing);
+    $bookmark->completeIndexing();
 }
 
 test('adding or confirming a tag makes it a User Tag; removing it removes it', function () {

@@ -129,7 +129,10 @@ test('a Bookmark that fails frees its slot, and the Bookmark that waited longest
     expect([processingStateOf($first), processingStateOf($failing), processingStateOf($last)])
         ->toBe(['enriching', 'pending', 'pending']);
 
-    runNextJob(); // the first is Enriched: the one that waited longest is let in
+    runNextJob(); // the first is Enriched
+    expect(processingStateOf($first))->toBe('indexing');
+
+    runNextJob(); // the first is Indexed (Ready): the one that waited longest is let in
     runNextJob();
     expect([processingStateOf($first), processingStateOf($failing), processingStateOf($last)])
         ->toBe(['ready', 'failed', 'pending']);

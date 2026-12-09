@@ -2,6 +2,7 @@ export type ProcessingState =
     | 'pending'
     | 'extracting'
     | 'enriching'
+    | 'indexing'
     | 'ready'
     | 'failed';
 
@@ -51,4 +52,12 @@ export type OriginalFile = {
     mediaType: string;
     sizeBytes: number;
     pageCount: number | null;
+};
+
+export type SearchResult = {
+    bookmarkId: string;
+    url: string;
+    title: string | null;
+    summary: string | null;
+    chunk: string | null;
 };

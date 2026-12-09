@@ -38,6 +38,7 @@ final class TranscribeRecording implements ShouldBeUnique, ShouldQueue
         public readonly ?string $language,
     ) {
         $this->timeout = config()->integer('booksmart.media.download_timeout') * 2;
+        $this->onQueue(config()->string('booksmart.media.queue'));
     }
 
     public function uniqueId(): string
@@ -86,6 +87,7 @@ final class TranscribeRecording implements ShouldBeUnique, ShouldQueue
             $missing,
         ))
             ->name("Transcript of Bookmark {$bookmarkId}")
+            ->onQueue($config->string('booksmart.media.queue'))
             ->then(static function () use ($bookmarkId, $workspaceId) {
                 app(AudioFiles::class)->delete($bookmarkId);
                 event(new TranscriptReady($bookmarkId, $workspaceId));

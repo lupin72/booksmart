@@ -17,6 +17,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted proxies
+    |--------------------------------------------------------------------------
+    |
+    | Reverse proxies (e.g. one terminating HTTPS in front of a self-hosted
+    | instance) whose X-Forwarded-* headers are trusted: "*" or a
+    | comma-separated list of addresses. Empty trusts none.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Invitations
     |--------------------------------------------------------------------------
     |
@@ -100,7 +113,9 @@ return [
     | of "chunk_seconds" and transcribed in parallel. Recordings longer than
     | "max_duration_seconds" are refused before anything is downloaded.
     | Audio is kept under "path" only until the Transcript exists, so every
-    | queue worker that transcribes must see the same directory.
+    | queue worker that transcribes must see the same directory. Downloads
+    | and transcriptions run on their own "queue", served by Horizon's media
+    | supervisor with long timeouts (config/horizon.php, config/queue.php).
     |
     */
 
@@ -110,6 +125,7 @@ return [
         'max_download_bytes' => (int) env('BOOKSMART_MEDIA_MAX_DOWNLOAD_BYTES', 1024 * 1024 * 1024),
         'download_timeout' => (int) env('BOOKSMART_MEDIA_DOWNLOAD_TIMEOUT', 1800),
         'path' => env('BOOKSMART_MEDIA_PATH', storage_path('app/private/media')),
+        'queue' => env('BOOKSMART_MEDIA_QUEUE', 'media'),
         'yt_dlp' => env('BOOKSMART_YT_DLP_BINARY', 'yt-dlp'),
         'ffmpeg' => env('BOOKSMART_FFMPEG_BINARY', 'ffmpeg'),
         // JavaScript runtime yt-dlp uses for YouTube; null leaves yt-dlp's default.
@@ -188,6 +204,34 @@ return [
         'disk' => env('BOOKSMART_FILES_DISK', env('FILESYSTEM_DISK', 'local')),
         'timeout' => (int) env('BOOKSMART_PDF_TIMEOUT', 120),
         'max_pages' => (int) env('BOOKSMART_PDF_MAX_PAGES', 2000),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Search (ADR-0004, ADR-0008)
+    |--------------------------------------------------------------------------
+    |
+    | Content is split into Chunks of about "chunk_tokens" tokens. Each Chunk,
+    | and each Bookmark's summary, is embedded with the installation's one
+    | embedding model: the provider is config/ai.php's
+    | "default_for_embeddings" (e.g. "ollama", or an "openai-compatible" one)
+    | and the model that provider's "models.embeddings.default". Vectors
+    | have "dimensions" values; the vector columns are created with it, so
+    | changing it needs a new migration, while changing only the model needs
+    | `booksmart:reembed`. When the provider is an OpenAI one, a Workspace's
+    | own OpenAI Provider Credentials pay for its embeddings; on the SaaS
+    | they are required unless the provider is a local Ollama.
+    |
+    */
+
+    'search' => [
+        'embeddings' => [
+            'dimensions' => (int) env('BOOKSMART_EMBEDDINGS_DIMENSIONS', 768),
+            'batch_size' => (int) env('BOOKSMART_EMBEDDINGS_BATCH_SIZE', 64),
+            'timeout' => (int) env('BOOKSMART_EMBEDDINGS_TIMEOUT', 120),
+        ],
+        'chunk_tokens' => (int) env('BOOKSMART_SEARCH_CHUNK_TOKENS', 500),
+        'results' => (int) env('BOOKSMART_SEARCH_RESULTS', 20),
     ],
 
 ];

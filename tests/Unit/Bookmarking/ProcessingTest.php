@@ -13,7 +13,7 @@ test('a captured Bookmark is Pending and due for Extraction only', function () {
         ->and($processing->isDue(ProcessingStep::Enriching))->toBeFalse();
 });
 
-test('Processing goes Pending, Extracting, Enriching, Ready', function () {
+test('Processing goes Pending, Extracting, Enriching, Indexing, Ready', function () {
     $processing = Processing::pending()->start(ProcessingStep::Extracting);
     expect($processing->state)->toBe(ProcessingState::Extracting);
 
@@ -23,9 +23,15 @@ test('Processing goes Pending, Extracting, Enriching, Ready', function () {
         ->and($processing->isDue(ProcessingStep::Extracting))->toBeFalse();
 
     $processing = $processing->start(ProcessingStep::Enriching)->complete(ProcessingStep::Enriching);
+    expect($processing->state)->toBe(ProcessingState::Indexing)
+        ->and($processing->isDue(ProcessingStep::Indexing))->toBeTrue()
+        ->and($processing->isDue(ProcessingStep::Enriching))->toBeFalse();
+
+    $processing = $processing->start(ProcessingStep::Indexing)->complete(ProcessingStep::Indexing);
     expect($processing->state)->toBe(ProcessingState::Ready)
         ->and($processing->isDue(ProcessingStep::Extracting))->toBeFalse()
-        ->and($processing->isDue(ProcessingStep::Enriching))->toBeFalse();
+        ->and($processing->isDue(ProcessingStep::Enriching))->toBeFalse()
+        ->and($processing->isDue(ProcessingStep::Indexing))->toBeFalse();
 });
 
 test('a step that was interrupted can start again', function () {
@@ -60,12 +66,14 @@ test('Enrichment can fail once Extraction has completed', function () {
 test('steps cannot run out of order', function () {
     $ready = Processing::pending()
         ->start(ProcessingStep::Extracting)->complete(ProcessingStep::Extracting)
-        ->start(ProcessingStep::Enriching)->complete(ProcessingStep::Enriching);
+        ->start(ProcessingStep::Enriching)->complete(ProcessingStep::Enriching)
+        ->start(ProcessingStep::Indexing)->complete(ProcessingStep::Indexing);
     $failed = Processing::pending()->start(ProcessingStep::Extracting)->fail(ProcessingStep::Extracting, 'reason');
 
     expect(fn () => Processing::pending()->start(ProcessingStep::Enriching))->toThrow(InvalidProcessingTransition::class)
         ->and(fn () => Processing::pending()->complete(ProcessingStep::Extracting))->toThrow(InvalidProcessingTransition::class)
         ->and(fn () => Processing::pending()->start(ProcessingStep::Extracting)->complete(ProcessingStep::Enriching))->toThrow(InvalidProcessingTransition::class)
+        ->and(fn () => Processing::pending()->start(ProcessingStep::Indexing))->toThrow(InvalidProcessingTransition::class)
         ->and(fn () => Processing::pending()->fail(ProcessingStep::Enriching, 'reason'))->toThrow(InvalidProcessingTransition::class)
         ->and(fn () => $ready->start(ProcessingStep::Extracting))->toThrow(InvalidProcessingTransition::class)
         ->and(fn () => $failed->complete(ProcessingStep::Extracting))->toThrow(InvalidProcessingTransition::class);
@@ -91,6 +99,23 @@ test('Retry makes only the failed step due again', function () {
         ->and($failedEnrichment->isDue(ProcessingStep::Extracting))->toBeFalse();
 });
 
+test('Indexing can fail and be retried without Enriching again', function () {
+    $processing = Processing::pending()
+        ->start(ProcessingStep::Extracting)->complete(ProcessingStep::Extracting)
+        ->start(ProcessingStep::Enriching)->complete(ProcessingStep::Enriching)
+        ->start(ProcessingStep::Indexing)
+        ->fail(ProcessingStep::Indexing, 'The embedding provider is unavailable.');
+
+    expect($processing->state)->toBe(ProcessingState::Failed)
+        ->and($processing->failedStep)->toBe(ProcessingStep::Indexing);
+
+    $retried = $processing->retry();
+
+    expect($retried->state)->toBe(ProcessingState::Indexing)
+        ->and($retried->isDue(ProcessingStep::Indexing))->toBeTrue()
+        ->and($retried->isDue(ProcessingStep::Enriching))->toBeFalse();
+});
+
 test('only a Failed Bookmark can be retried', function () {
     Processing::pending()->start(ProcessingStep::Extracting)->retry();
 })->throws(InvalidProcessingTransition::class);
@@ -98,7 +123,8 @@ test('only a Failed Bookmark can be retried', function () {
 test('Reprocess restarts a Ready or Failed Bookmark at Extraction', function () {
     $ready = Processing::pending()
         ->start(ProcessingStep::Extracting)->complete(ProcessingStep::Extracting)
-        ->start(ProcessingStep::Enriching)->complete(ProcessingStep::Enriching);
+        ->start(ProcessingStep::Enriching)->complete(ProcessingStep::Enriching)
+        ->start(ProcessingStep::Indexing)->complete(ProcessingStep::Indexing);
     $failed = Processing::pending()
         ->start(ProcessingStep::Extracting)->complete(ProcessingStep::Extracting)
         ->fail(ProcessingStep::Enriching, 'reason');
@@ -117,4 +143,6 @@ test('a Bookmark that is still being processed cannot be Reprocessed', function 
     'pending' => fn () => Processing::pending(),
     'extracting' => fn () => Processing::pending()->start(ProcessingStep::Extracting),
     'enriching' => fn () => Processing::pending()->start(ProcessingStep::Extracting)->complete(ProcessingStep::Extracting),
+    'indexing' => fn () => Processing::pending()->start(ProcessingStep::Extracting)->complete(ProcessingStep::Extracting)
+        ->start(ProcessingStep::Enriching)->complete(ProcessingStep::Enriching),
 ])->throws(InvalidProcessingTransition::class);

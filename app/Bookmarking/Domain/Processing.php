@@ -6,7 +6,7 @@ use InvalidArgumentException;
 
 /**
  * The Processing state machine of a Bookmark:
- * Pending → Extracting → Enriching → Ready, or Failed(step, reason) from the
+ * Pending → Extracting → Enriching → Indexing → Ready, or Failed(step, reason) from the
  * step that was running. Immutable: every transition returns a new value.
  */
 final readonly class Processing
