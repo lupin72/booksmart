@@ -17,6 +17,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Trusted proxies
+    |--------------------------------------------------------------------------
+    |
+    | Reverse proxies (e.g. one terminating HTTPS in front of a self-hosted
+    | instance) whose X-Forwarded-* headers are trusted: "*" or a
+    | comma-separated list of addresses. Empty trusts none.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Invitations
     |--------------------------------------------------------------------------
     |
@@ -80,7 +93,9 @@ return [
     | of "chunk_seconds" and transcribed in parallel. Recordings longer than
     | "max_duration_seconds" are refused before anything is downloaded.
     | Audio is kept under "path" only until the Transcript exists, so every
-    | queue worker that transcribes must see the same directory.
+    | queue worker that transcribes must see the same directory. Downloads
+    | and transcriptions run on their own "queue", served by Horizon's media
+    | supervisor with long timeouts (config/horizon.php, config/queue.php).
     |
     */
 
@@ -90,6 +105,7 @@ return [
         'max_download_bytes' => (int) env('BOOKSMART_MEDIA_MAX_DOWNLOAD_BYTES', 1024 * 1024 * 1024),
         'download_timeout' => (int) env('BOOKSMART_MEDIA_DOWNLOAD_TIMEOUT', 1800),
         'path' => env('BOOKSMART_MEDIA_PATH', storage_path('app/private/media')),
+        'queue' => env('BOOKSMART_MEDIA_QUEUE', 'media'),
         'yt_dlp' => env('BOOKSMART_YT_DLP_BINARY', 'yt-dlp'),
         'ffmpeg' => env('BOOKSMART_FFMPEG_BINARY', 'ffmpeg'),
         // JavaScript runtime yt-dlp uses for YouTube; null leaves yt-dlp's default.

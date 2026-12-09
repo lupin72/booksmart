@@ -194,6 +194,11 @@ return [
     | in all environments. These supervisors and settings handle all your
     | queued jobs and will be provisioned by Horizon during deployment.
     |
+    | Booksmart: "supervisor-1" runs the Processing steps, "supervisor-media"
+    | the downloads and transcriptions of video and audio (ADR-0012). Each
+    | timeout must cover its longest job and stay below the retry_after of
+    | its connection in config/queue.php.
+    |
     */
 
     'defaults' => [
@@ -207,7 +212,19 @@ return [
             'maxJobs' => 0,
             'memory' => 128,
             'tries' => 1,
-            'timeout' => 60,
+            'timeout' => (int) env('HORIZON_TIMEOUT', 600),
+            'nice' => 0,
+        ],
+        'supervisor-media' => [
+            'connection' => 'redis-media',
+            'queue' => [env('BOOKSMART_MEDIA_QUEUE', 'media')],
+            'balance' => 'simple',
+            'maxProcesses' => 1,
+            'maxTime' => 0,
+            'maxJobs' => 0,
+            'memory' => 256,
+            'tries' => 1,
+            'timeout' => (int) env('HORIZON_MEDIA_TIMEOUT', 3660),
             'nice' => 0,
         ],
     ],
@@ -215,15 +232,21 @@ return [
     'environments' => [
         'production' => [
             'supervisor-1' => [
-                'maxProcesses' => 10,
+                'maxProcesses' => (int) env('HORIZON_MAX_PROCESSES', 10),
                 'balanceMaxShift' => 1,
                 'balanceCooldown' => 3,
+            ],
+            'supervisor-media' => [
+                'maxProcesses' => (int) env('HORIZON_MEDIA_MAX_PROCESSES', 4),
             ],
         ],
 
         'local' => [
             'supervisor-1' => [
                 'maxProcesses' => 3,
+            ],
+            'supervisor-media' => [
+                'maxProcesses' => 2,
             ],
         ],
     ],

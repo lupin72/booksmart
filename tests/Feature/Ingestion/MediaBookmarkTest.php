@@ -100,9 +100,15 @@ function videoDigestOutput(): array
     ];
 }
 
-function drainQueue(): void
+/**
+ * Runs a worker until the queues are empty; by default the queues a
+ * deployment's workers listen to (Processing steps and the media queue).
+ */
+function drainQueue(?string $queues = null): void
 {
-    test()->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
+    $queues ??= 'default,'.config()->string('booksmart.media.queue');
+
+    test()->artisan('queue:work', ['--queue' => $queues, '--stop-when-empty' => true, '--sleep' => 0])->assertSuccessful();
 }
 
 function mediaDirectory(): string
@@ -153,6 +159,32 @@ test('a video is transcribed chunk by chunk into one Transcript and processed to
         ->and(File::isDirectory(mediaDirectory()) ? File::allFiles(mediaDirectory()) : [])->toBe([]);
     Transcription::assertGenerated(fn (TranscriptionPrompt $prompt) => $prompt->language === 'en');
     DigestAgent::assertPrompted(fn ($prompt) => str_contains($prompt->prompt, 'Because every team adds one more script.'));
+});
+
+test('downloading and transcribing run on the media queue, apart from the Processing steps', function () {
+    fakeMediaTools(recordingMetadata(), chunks: 2);
+    $calls = [];
+    fakeTranscriber(['First half.', 'Second half.'], $calls);
+    DigestAgent::fake([videoDigestOutput()])->preventStrayPrompts();
+    $this->actingAs(User::factory()->create());
+
+    $show = $this->post(route('bookmarks.store'), ['url' => VIDEO_URL])->headers->get('Location');
+    drainQueue('default');
+
+    // A worker of the default queue never picks up the hour-long download.
+    $this->get($show)->assertInertia(fn (Assert $page) => $page->where('bookmark.processing.state', 'extracting'));
+    Process::assertDidntRun(fn (PendingProcess $process) => str_contains(implode(' ', (array) $process->command), 'ffmpeg'));
+
+    // The media worker downloads, splits and transcribes every chunk.
+    drainQueue('media');
+    expect($calls)->toBe([0 => 1, 1 => 1]);
+
+    drainQueue('default');
+
+    $this->get($show)->assertInertia(fn (Assert $page) => $page
+        ->where('bookmark.processing.state', 'ready')
+        ->where('content', 'First half. Second half.')
+    );
 });
 
 test("each chunk's transcription is Usage of the Extracting step, next to the Enrichment call", function () {

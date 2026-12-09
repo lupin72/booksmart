@@ -17,7 +17,7 @@ return [
     'default_for_images' => 'gemini',
     'default_for_audio' => 'openai',
     'default_for_transcription' => 'openai',
-    'default_for_embeddings' => 'openai',
+    'default_for_embeddings' => env('AI_DEFAULT_FOR_EMBEDDINGS', 'openai'),
     'default_for_reranking' => 'cohere',
     'default_for_classification' => 'typesafe',
 
@@ -138,6 +138,11 @@ return [
             'driver' => 'ollama',
             'key' => env('OLLAMA_API_KEY', ''),
             'url' => env('OLLAMA_URL', 'http://localhost:11434'),
+            'models' => [
+                'embeddings' => [
+                    'default' => env('OLLAMA_EMBEDDING_MODEL', 'nomic-embed-text'),
+                ],
+            ],
         ],
 
         'openai' => [
