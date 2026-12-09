@@ -2,15 +2,12 @@ import { Form, Head, Link } from '@inertiajs/react';
 import BookmarkController from '@/actions/App/Http/Controllers/BookmarkController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
-import {
-    isProcessing,
-    ProcessingBadge,
-    useProcessingPoll,
-} from '@/components/processing-badge';
+import { isProcessing, ProcessingBadge } from '@/components/processing-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useProcessingUpdates } from '@/hooks/use-processing-updates';
 import { index, show } from '@/routes/bookmarks';
 import type { BookmarkListItem } from '@/types';
 
@@ -19,7 +16,7 @@ export default function BookmarksIndex({
 }: {
     bookmarks: BookmarkListItem[];
 }) {
-    useProcessingPoll(
+    useProcessingUpdates(
         bookmarks.some((bookmark) => isProcessing(bookmark.processing)),
         ['bookmarks'],
     );

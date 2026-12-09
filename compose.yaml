@@ -27,6 +27,20 @@ services:
             - pgsql
             - redis
             - mailpit
+    reverb:
+        image: 'booksmart-sail-8.4/app'
+        command: ['php', 'artisan', 'reverb:start', '--host=0.0.0.0', '--port=8080']
+        ports:
+            - '${FORWARD_REVERB_PORT:-8080}:8080'
+        environment:
+            WWWUSER: '${WWWUSER}'
+            LARAVEL_SAIL: 1
+        volumes:
+            - '.:/var/www/html'
+        networks:
+            - sail
+        depends_on:
+            - laravel.test
     pgsql:
         image: 'pgvector/pgvector:pg18'
         ports:

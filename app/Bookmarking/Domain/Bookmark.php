@@ -159,7 +159,12 @@ final class Bookmark
 
     public function startStep(ProcessingStep $step): void
     {
+        $before = $this->processing->state;
         $this->processing = $this->processing->start($step);
+
+        if ($this->processing->state !== $before) {
+            $this->record(new ProcessingStepStarted($this->id->value, $this->workspaceId->value, $step->value));
+        }
     }
 
     public function completeExtraction(BookmarkMetadata $metadata): void

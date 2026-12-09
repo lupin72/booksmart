@@ -2,6 +2,7 @@
 
 namespace App\Bookmarking;
 
+use App\Bookmarking\Application\BroadcastProcessingChanges;
 use App\Bookmarking\Application\LetWaitingBookmarksIn;
 use App\Bookmarking\Domain\BookmarkRepository;
 use App\Bookmarking\Domain\ProcessingLine;
@@ -29,5 +30,8 @@ class BookmarkingServiceProvider extends ServiceProvider
     {
         // A Bookmark that leaves active Processing frees a slot of its Workspace.
         Event::listen([BookmarkIndexed::class, BookmarkProcessingFailed::class], LetWaitingBookmarksIn::class);
+
+        // Members watching the Workspace see every Processing state change live.
+        Event::listen(BroadcastProcessingChanges::EVENTS, BroadcastProcessingChanges::class);
     }
 }

@@ -52,6 +52,29 @@ class HandleInertiaRequests extends Middleware
             'workspaces' => $workspaces,
             'currentWorkspace' => array_find($workspaces, fn (WorkspaceSummary $workspace) => $workspace->current),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'broadcasting' => $this->broadcasting($request),
+        ];
+    }
+
+    /**
+     * Where the browser listens for live updates (Reverb), or null when the
+     * installation does not broadcast and pages poll instead.
+     *
+     * @return array{key: string, host: string, port: int, scheme: string}|null
+     */
+    private function broadcasting(Request $request): ?array
+    {
+        if (config('broadcasting.default') !== 'reverb') {
+            return null;
+        }
+
+        $host = config('broadcasting.connections.reverb.browser.host');
+
+        return [
+            'key' => config()->string('broadcasting.connections.reverb.key'),
+            'host' => is_string($host) && $host !== '' ? $host : $request->getHost(),
+            'port' => config()->integer('broadcasting.connections.reverb.browser.port'),
+            'scheme' => config()->string('broadcasting.connections.reverb.browser.scheme'),
         ];
     }
 }

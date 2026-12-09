@@ -4,6 +4,7 @@ namespace App\Identity\Read;
 
 use App\Models\User;
 use Illuminate\Database\ConnectionInterface;
+use Illuminate\Support\Str;
 
 /**
  * Read side (ADR-0005): the Workspaces a user belongs to, straight from the database.
@@ -32,5 +33,20 @@ final readonly class WorkspaceMemberships
             role: $row->role,
             current: $row->id === $user->current_workspace_id,
         ), $rows);
+    }
+
+    /**
+     * Whether the user is a Member of the Workspace (any role).
+     */
+    public function isMember(User $user, string $workspaceId): bool
+    {
+        if (! Str::isUuid($workspaceId)) {
+            return false;
+        }
+
+        return $this->db->table('workspace_members')
+            ->where('user_id', $user->id)
+            ->where('workspace_id', $workspaceId)
+            ->exists();
     }
 }

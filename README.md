@@ -22,7 +22,7 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$(pwd):/var/www/html" -w /var/www/htm
 # 2. Configure the environment
 cp .env.example .env
 
-# 3. Start the containers (app, PostgreSQL + pgvector, Redis, Mailpit)
+# 3. Start the containers (app, Reverb, PostgreSQL + pgvector, Redis, Mailpit)
 ./vendor/bin/sail up -d
 
 # 4. Generate the key, migrate and build the frontend
@@ -35,6 +35,8 @@ cp .env.example .env
 The app container is built from `docker/8.4/Dockerfile` (Sail's PHP 8.4 runtime plus the tools Extraction runs, such as `pdftotext` from poppler-utils); after pulling a change to it, run `./vendor/bin/sail build --no-cache`.
 
 The app is now at <http://localhost> (or `http://localhost:$APP_PORT`). Mail sent by the app is caught by Mailpit at <http://localhost:8025>.
+
+Live Processing progress comes from the `reverb` service (Laravel Reverb) on `FORWARD_REVERB_PORT`; set `BROADCAST_CONNECTION=null` to turn it off, and pages poll instead.
 
 Useful commands (add `alias sail='./vendor/bin/sail'` to your shell):
 
@@ -57,6 +59,7 @@ FORWARD_DB_PORT=10032
 FORWARD_REDIS_PORT=10033
 FORWARD_MAILPIT_PORT=10034
 FORWARD_MAILPIT_DASHBOARD_PORT=10035
+FORWARD_REVERB_PORT=10036
 ```
 
 ## Tests and quality checks

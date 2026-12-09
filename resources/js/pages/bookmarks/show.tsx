@@ -1,13 +1,10 @@
 import { Head, router } from '@inertiajs/react';
 import { BookmarkTags } from '@/components/bookmark-tags';
 import Heading from '@/components/heading';
-import {
-    isProcessing,
-    ProcessingBadge,
-    useProcessingPoll,
-} from '@/components/processing-badge';
+import { isProcessing, ProcessingBadge } from '@/components/processing-badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { useProcessingUpdates } from '@/hooks/use-processing-updates';
 import {
     index,
     original as originalFile,
@@ -29,12 +26,11 @@ export default function BookmarkShow({
     original: OriginalFile | null;
     status: string | null;
 }) {
-    useProcessingPoll(isProcessing(bookmark.processing), [
-        'bookmark',
-        'content',
-        'digest',
-        'original',
-    ]);
+    useProcessingUpdates(
+        isProcessing(bookmark.processing),
+        ['bookmark', 'content', 'digest', 'original'],
+        bookmark.id,
+    );
 
     const canReprocess = !isProcessing(bookmark.processing);
 
