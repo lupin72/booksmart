@@ -18,7 +18,7 @@ final readonly class Imports
      */
     public function latestIn(WorkspaceId $workspaceId, int $limit = 3): array
     {
-        /** @var list<object{id: string, source_name: string, file_name: string, status: 'running'|'finished'|'failed', total: int, captured: int, already_saved: int, invalid: int, failure_reason: ?string, created_at: string}> $rows */
+        /** @var list<object{id: string, source_name: string, file_name: string, status: 'running'|'finished'|'failed'|'cancelled', total: int, captured: int, already_saved: int, invalid: int, failure_reason: ?string, created_at: string}> $rows */
         $rows = $this->db->table('imports')
             ->where('workspace_id', $workspaceId->value)
             ->orderByDesc('created_at')

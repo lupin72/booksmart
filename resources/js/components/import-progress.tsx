@@ -1,11 +1,14 @@
+import { router } from '@inertiajs/react';
+import { cancel } from '@/actions/App/Http/Controllers/ImportController';
 import { useProcessingPoll } from '@/components/processing-badge';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 
 export type ImportProgress = {
     id: string;
     source: string;
     fileName: string;
-    status: 'running' | 'finished' | 'failed';
+    status: 'running' | 'finished' | 'failed' | 'cancelled';
     total: number;
     processed: number;
     captured: number;
@@ -19,11 +22,13 @@ const statusLabels: Record<ImportProgress['status'], string> = {
     running: 'Importing',
     finished: 'Imported',
     failed: 'Stopped',
+    cancelled: 'Cancelled',
 };
 
 /**
  * The Workspace's latest Imports: progress while they run (refreshed every
- * few seconds, with the Bookmarks they Capture), then their summary.
+ * few seconds, with the Bookmarks they Capture) with a way to cancel them,
+ * then their summary.
  */
 export function ImportProgressList({ imports }: { imports: ImportProgress[] }) {
     useProcessingPoll(
@@ -58,6 +63,24 @@ export function ImportProgressList({ imports }: { imports: ImportProgress[] }) {
                         <span className="text-muted-foreground">
                             {progress.source}
                         </span>
+                        {progress.status === 'running' && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="ml-auto"
+                                onClick={() =>
+                                    router.post(
+                                        cancel.url(progress.id),
+                                        {},
+                                        {
+                                            preserveScroll: true,
+                                        },
+                                    )
+                                }
+                            >
+                                Cancel Import
+                            </Button>
+                        )}
                     </div>
                     {progress.status === 'running' && (
                         <progress

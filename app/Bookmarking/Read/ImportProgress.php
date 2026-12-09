@@ -9,7 +9,7 @@ namespace App\Bookmarking\Read;
 final readonly class ImportProgress
 {
     /**
-     * @param  'running'|'finished'|'failed'  $status
+     * @param  'running'|'finished'|'failed'|'cancelled'  $status
      */
     public function __construct(
         public string $id,

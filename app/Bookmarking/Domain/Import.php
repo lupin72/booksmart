@@ -139,6 +139,15 @@ final class Import
         $this->failureReason = $reason;
     }
 
+    /**
+     * A Member stopped the Import; the entries done so far stay Captured.
+     */
+    public function cancel(): void
+    {
+        $this->ensureRunning();
+        $this->status = ImportStatus::Cancelled;
+    }
+
     private function ensureRunning(): void
     {
         if (! $this->isRunning()) {

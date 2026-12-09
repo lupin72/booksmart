@@ -6,6 +6,7 @@ use App\Bookmarking\Domain\Import;
 use App\Bookmarking\Domain\ImportId;
 use App\Bookmarking\Domain\ImportRepository;
 use App\Bookmarking\Domain\ImportStatus;
+use App\Bookmarking\Domain\ImportStoppedMeanwhile;
 use App\Identity\Domain\WorkspaceId;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Str;
@@ -64,10 +65,20 @@ final readonly class DatabaseImportRepository implements ImportRepository
             'updated_at' => $now,
         ];
 
-        $this->db->table('imports')->upsert(
-            [[...$row, 'created_at' => $now]],
-            ['id'],
-            ['status', 'captured', 'already_saved', 'invalid', 'failure_reason', 'updated_at'],
-        );
+        // Only a running Import changes: one cancelled meanwhile stays cancelled.
+        $updated = $this->db->table('imports')
+            ->where('id', $import->id->value)
+            ->where('status', ImportStatus::Running->value)
+            ->update($row);
+
+        if ($updated > 0) {
+            return;
+        }
+
+        if ($this->db->table('imports')->where('id', $import->id->value)->exists()) {
+            throw new ImportStoppedMeanwhile($import->id);
+        }
+
+        $this->db->table('imports')->insert([...$row, 'created_at' => $now]);
     }
 }

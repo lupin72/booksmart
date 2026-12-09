@@ -130,6 +130,37 @@ test('an Import stops with a reason when its Plugin is disabled before it ends',
     ]);
 });
 
+test('a Member cancels a running Import: what it Captured stays, the rest is not Captured', function () {
+    $disk = Storage::fake('local');
+    config(['booksmart.imports.batch_size' => 1]);
+    $this->actingAs(User::factory()->create())->put(route('plugins.enabled.update', 'fixture'), ['enabled' => true]);
+    $this->post(route('imports.store'), ['source' => 'fixture/url-list', 'file' => urlList('https://garden.example/roses', 'https://garden.example/lilies')]);
+    Imports::run(jobs: 1);
+    $importId = $this->get(route('bookmarks.index'))->inertiaProps('imports.0.id');
+
+    $this->post(route('imports.cancel', $importId))->assertRedirect(route('bookmarks.index'));
+    Imports::run();
+
+    expect($this->get(route('bookmarks.index'))->inertiaProps('imports.0'))->toMatchArray([
+        'status' => 'cancelled', 'processed' => 1, 'captured' => 1, 'failureReason' => null,
+    ])
+        ->and($this->get(route('bookmarks.index'))->inertiaProps('bookmarks'))->toHaveCount(1)
+        ->and($disk->allFiles('imports'))->toBe([]);
+});
+
+test("another Workspace's Import cannot be cancelled", function () {
+    config(['booksmart.imports.batch_size' => 1]);
+    $other = WorkspaceFixture::create();
+    $this->actingAs($other->owner)->put(route('plugins.enabled.update', 'fixture'), ['enabled' => true]);
+    $this->post(route('imports.store'), ['source' => 'fixture/url-list', 'file' => urlList('https://garden.example/roses', 'https://garden.example/lilies')]);
+    $importId = $this->get(route('bookmarks.index'))->inertiaProps('imports.0.id');
+
+    $this->actingAs(User::factory()->create())->post(route('imports.cancel', $importId))->assertNotFound();
+
+    Imports::run();
+    expect($this->actingAs($other->owner)->get(route('bookmarks.index'))->inertiaProps('imports.0.status'))->toBe('finished');
+});
+
 test("an Import Captures into the Member's current Workspace only, and only its Members see it", function () {
     $other = WorkspaceFixture::create()->remember('elsewhere.txt', 'https://elsewhere.example/roses');
     $this->actingAs($other->owner)->put(route('plugins.enabled.update', 'fixture'), ['enabled' => true]);

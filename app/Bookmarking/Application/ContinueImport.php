@@ -6,6 +6,7 @@ use App\Bookmarking\Domain\BookmarkId;
 use App\Bookmarking\Domain\Import;
 use App\Bookmarking\Domain\ImportId;
 use App\Bookmarking\Domain\ImportRepository;
+use App\Bookmarking\Domain\ImportStoppedMeanwhile;
 use App\Bookmarking\Domain\InvalidUrl;
 use Booksmart\Contracts\Sources\SourceUnreadable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,6 +23,7 @@ use Throwable;
  * Progress is saved after every entry: a batch that runs again after a crash
  * starts after the last entry counted (an entry Captured but not yet
  * counted is then found by its Canonical URL and counted as already saved).
+ * A batch running when the Import is cancelled stops at its next save.
  */
 final class ContinueImport implements ShouldQueue
 {
@@ -38,6 +40,18 @@ final class ContinueImport implements ShouldQueue
     }
 
     public function handle(ImportRepository $imports, BookmarkSources $sources, ImportFiles $files, CaptureBookmark $capture, ImportedContent $importedContent): void
+    {
+        try {
+            $this->continue($imports, $sources, $files, $capture, $importedContent);
+        } catch (ImportStoppedMeanwhile) {
+            // Cancelled while this batch ran: the cancel already cleaned up.
+        }
+    }
+
+    /**
+     * @throws ImportStoppedMeanwhile
+     */
+    private function continue(ImportRepository $imports, BookmarkSources $sources, ImportFiles $files, CaptureBookmark $capture, ImportedContent $importedContent): void
     {
         $import = $imports->find(ImportId::fromString($this->importId));
 
@@ -110,10 +124,17 @@ final class ContinueImport implements ShouldQueue
         $import = $imports->find(ImportId::fromString($this->importId));
 
         if ($import !== null && $import->isRunning()) {
-            $this->stop($import, 'Something went wrong while reading the file, so the Import stopped.', $imports, app(ImportFiles::class));
+            try {
+                $this->stop($import, 'Something went wrong while reading the file, so the Import stopped.', $imports, app(ImportFiles::class));
+            } catch (ImportStoppedMeanwhile) {
+                // Cancelled meanwhile.
+            }
         }
     }
 
+    /**
+     * @throws ImportStoppedMeanwhile
+     */
     private function stop(Import $import, string $reason, ImportRepository $imports, ImportFiles $files): void
     {
         $import->fail($reason);

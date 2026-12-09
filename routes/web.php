@@ -43,6 +43,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('bookmarks.tags.destroy');
 
     Route::post('imports', [ImportController::class, 'store'])->name('imports.store');
+    Route::post('imports/{import}/cancel', [ImportController::class, 'cancel'])->name('imports.cancel');
 
     Route::get('search', SearchController::class)->name('search');
 
