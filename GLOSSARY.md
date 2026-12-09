@@ -56,7 +56,11 @@ _Avoid_: Pipeline, job, indexing
 
 **Reprocess**:
 Running Processing again on an existing Bookmark, starting from Extraction.
-_Avoid_: Refresh, re-run, retry
+_Avoid_: Refresh, re-run, retry (that is Retry, below)
+
+**Retry**:
+Running again only the step a Failed Bookmark failed at, keeping what earlier steps produced (`bookmarks.retry`, `RetryFailedStep`, `Bookmark::retry()`). Retry and Reprocess both resume Processing (the `BookmarkProcessingResumed` event). The automatic re-attempts of a step job after an unexpected error are not Retry: they happen before the Bookmark is Failed.
+_Avoid_: Resume, re-run, Reprocess
 
 **Flagged**:
 A mark on a Bookmark meaning a Guardrail found something suspicious; the Bookmark stays usable and the reason is shown.
