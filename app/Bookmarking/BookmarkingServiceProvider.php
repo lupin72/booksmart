@@ -2,11 +2,14 @@
 
 namespace App\Bookmarking;
 
+use App\Bookmarking\Application\DeleteWorkspaceBookmarks;
 use App\Bookmarking\Application\LetWaitingBookmarksIn;
 use App\Bookmarking\Domain\BookmarkRepository;
 use App\Bookmarking\Domain\ProcessingLine;
 use App\Bookmarking\Infrastructure\DatabaseBookmarkRepository;
 use App\Bookmarking\Infrastructure\DatabaseProcessingLine;
+use App\Identity\Application\WorkspaceDeleting;
+use Booksmart\Contracts\Events\BookmarkDeleted;
 use Booksmart\Contracts\Events\BookmarkIndexed;
 use Booksmart\Contracts\Events\BookmarkProcessingFailed;
 use Illuminate\Support\Facades\Event;
@@ -27,7 +30,8 @@ class BookmarkingServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // A Bookmark that leaves active Processing frees a slot of its Workspace.
-        Event::listen([BookmarkIndexed::class, BookmarkProcessingFailed::class], LetWaitingBookmarksIn::class);
+        // A Bookmark that leaves active Processing (or is deleted) frees a slot of its Workspace.
+        Event::listen([BookmarkIndexed::class, BookmarkProcessingFailed::class, BookmarkDeleted::class], LetWaitingBookmarksIn::class);
+        Event::listen(WorkspaceDeleting::class, DeleteWorkspaceBookmarks::class);
     }
 }

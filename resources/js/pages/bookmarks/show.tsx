@@ -1,5 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { BookmarkTags } from '@/components/bookmark-tags';
+import { DeleteBookmark } from '@/components/delete-bookmark';
 import Heading from '@/components/heading';
 import {
     isProcessing,
@@ -101,6 +102,7 @@ export default function BookmarkShow({
                                 Reprocess
                             </Button>
                         )}
+                        <DeleteBookmark bookmarkId={bookmark.id} />
                     </div>
                 </div>
 

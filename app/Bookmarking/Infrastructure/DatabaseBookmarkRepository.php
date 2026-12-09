@@ -93,6 +93,13 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
         }
     }
 
+    public function delete(Bookmark $bookmark): void
+    {
+        // Rows of every context that belong to the Bookmark go with it (foreign
+        // keys cascade); stored files and unlinked rows go on BookmarkDeleted.
+        $this->db->table('bookmarks')->where('id', $bookmark->id->value)->delete();
+    }
+
     /**
      * @param  list<string>  $tags
      * @param  array<string, string>  $extra

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Bookmarking\Application\BookmarkNotFound;
 use App\Bookmarking\Application\CaptureBookmark;
+use App\Bookmarking\Application\DeleteBookmark;
 use App\Bookmarking\Domain\InvalidUrl;
 use App\Bookmarking\Read\BookmarkDetails;
 use App\Bookmarking\Read\BookmarkList;
@@ -49,5 +51,21 @@ class BookmarkController extends Controller
             'digest' => $digests->find($workspaceId, $bookmark),
             'status' => session('status'),
         ]);
+    }
+
+    /**
+     * Hard delete: the Bookmark and everything kept about it are gone.
+     */
+    public function destroy(string $bookmark, CurrentWorkspace $workspace, DeleteBookmark $delete): RedirectResponse
+    {
+        try {
+            $delete->handle($workspace->id(), $bookmark);
+        } catch (BookmarkNotFound $e) {
+            throw new NotFoundHttpException(previous: $e);
+        }
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Bookmark deleted.')]);
+
+        return to_route('bookmarks.index');
     }
 }

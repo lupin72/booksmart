@@ -24,6 +24,21 @@ final class ArticlePage
     }
 
     /**
+     * Paragraphs starting with $opening, long enough for readability to keep
+     * them as the article.
+     *
+     * @return list<string>
+     */
+    public static function readableParagraphs(string $opening): array
+    {
+        return [
+            $opening.' This paragraph goes on for a while so that the page reads like a real article with enough text in it.',
+            'A second paragraph adds more sentences about the same subject, because short pages are dropped as navigation or boilerplate.',
+            'A third paragraph closes the article with one more thought, and that is plenty of readable text for the extractor.',
+        ];
+    }
+
+    /**
      * @param  list<string>  $paragraphs
      */
     public static function serve(string $url, string $title, array $paragraphs): void

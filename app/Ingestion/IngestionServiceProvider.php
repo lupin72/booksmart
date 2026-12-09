@@ -3,8 +3,11 @@
 namespace App\Ingestion;
 
 use App\Bookmarking\Application\WaitingBookmarkLetIn;
+use App\Identity\Application\WorkspaceDeleting;
 use App\Ingestion\Application\ContentExtractors;
 use App\Ingestion\Application\ExtractContent;
+use App\Ingestion\Application\ForgetDeletedBookmark;
+use App\Ingestion\Application\ForgetWorkspaceFiles;
 use App\Ingestion\Application\Transcription\TranscriptReady;
 use App\Ingestion\Infrastructure\AiTranscriber;
 use App\Ingestion\Infrastructure\Extractors\ArticleExtractor;
@@ -16,6 +19,7 @@ use App\Ingestion\Infrastructure\Http\SsrfGuardedHttpClient;
 use App\Ingestion\Infrastructure\OriginalFiles;
 use App\Ingestion\Infrastructure\Pdf\Poppler;
 use Booksmart\Contracts\Events\BookmarkCaptured;
+use Booksmart\Contracts\Events\BookmarkDeleted;
 use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Booksmart\Contracts\Http\GuardedHttpClient;
 use Booksmart\Contracts\Ingestion\ContentExtractor;
@@ -106,5 +110,7 @@ class IngestionServiceProvider extends ServiceProvider
     {
         Event::listen([BookmarkCaptured::class, BookmarkProcessingResumed::class, WaitingBookmarkLetIn::class], ExtractContent::class);
         Event::listen(TranscriptReady::class, ExtractContent::class);
+        Event::listen(BookmarkDeleted::class, ForgetDeletedBookmark::class);
+        Event::listen(WorkspaceDeleting::class, ForgetWorkspaceFiles::class);
     }
 }

@@ -110,6 +110,16 @@ final class Workspace
         return $this->members[$user->value] ?? throw new MemberNotFound;
     }
 
+    /**
+     * @throws OwnerRequired when the user is not an Owner of this Workspace
+     */
+    public function ensureOwner(UserId $user): void
+    {
+        if (($this->members[$user->value] ?? null) !== Role::Owner) {
+            throw new OwnerRequired;
+        }
+    }
+
     public function hasMember(UserId $user): bool
     {
         return isset($this->members[$user->value]);

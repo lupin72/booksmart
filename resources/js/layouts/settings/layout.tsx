@@ -12,6 +12,7 @@ import { index as providerCredentials } from '@/routes/provider-credentials';
 import { edit as editSecurity } from '@/routes/security';
 import { index as templates } from '@/routes/templates';
 import { index as usage } from '@/routes/usage';
+import { edit as workspace } from '@/routes/workspace';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
@@ -51,6 +52,11 @@ const ownerNavItems: NavItem[] = [
     {
         title: 'Usage',
         href: usage(),
+        icon: null,
+    },
+    {
+        title: 'Workspace data',
+        href: workspace(),
         icon: null,
     },
 ];
