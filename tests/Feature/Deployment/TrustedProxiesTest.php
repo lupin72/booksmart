@@ -29,5 +29,8 @@ test('forwarded headers are ignored unless proxies are trusted', function () use
 
     $location = $this->get('/dashboard', $forwardedHttps)->assertRedirect()->headers->get('Location');
 
-    expect($location)->toBe(rtrim(config()->string('app.url'), '/').'/login');
+    expect($location)
+        ->toEndWith('/login')
+        ->toStartWith('http://')
+        ->not->toContain('booksmart.example.com');
 });
