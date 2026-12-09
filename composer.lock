@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a4020b4094216a075761d572951e2fbc",
+    "content-hash": "7cb761336954b1ed83d41989a84e2d4d",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -197,6 +197,43 @@
                 "AGPL-3.0-or-later"
             ],
             "description": "A Booksmart Plugin: download a Workspace's Bookmarks as Markdown files with frontmatter, for an Obsidian vault.",
+            "transport-options": {
+                "symlink": true,
+                "relative": true
+            }
+        },
+        {
+            "name": "booksmart/plugin-import",
+            "version": "dev-main",
+            "dist": {
+                "type": "path",
+                "url": "packages/plugin-import",
+                "reference": "ce4c4047b08ed5bc9787f1c5e2e09c781ec4c119"
+            },
+            "require": {
+                "booksmart/contracts": "^1.0",
+                "ext-dom": "*",
+                "ext-zip": "*",
+                "illuminate/support": "^13.0",
+                "php": "^8.4"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Booksmart\\Plugins\\Import\\ImportServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Booksmart\\Plugins\\Import\\": "src/"
+                }
+            },
+            "license": [
+                "AGPL-3.0-only"
+            ],
+            "description": "Booksmart Plugin: Import browser bookmark exports (Netscape HTML) and Pocket exports.",
             "transport-options": {
                 "symlink": true,
                 "relative": true
@@ -15164,7 +15201,8 @@
     "minimum-stability": "stable",
     "stability-flags": {
         "booksmart/plugin-export-markdown": 20,
-        "booksmart/plugin-fixture": 20
+        "booksmart/plugin-fixture": 20,
+        "booksmart/plugin-import": 20
     },
     "prefer-stable": true,
     "prefer-lowest": false,

@@ -283,6 +283,13 @@ return [
     'imports' => [
         // Largest file a Member may upload to Import, in kilobytes.
         'max_kilobytes' => (int) env('BOOKSMART_IMPORT_MAX_KILOBYTES', 50 * 1024),
+        // Imports run in the background, one batch of entries per job, on their
+        // own queue (served after the Processing steps, see config/horizon.php).
+        'queue' => env('BOOKSMART_IMPORTS_QUEUE', 'imports'),
+        'batch_size' => (int) env('BOOKSMART_IMPORT_BATCH_SIZE', 50),
+        'batch_seconds' => (int) env('BOOKSMART_IMPORT_BATCH_SECONDS', 60),
+        // Local disk keeping uploaded files until their Import ends.
+        'disk' => env('BOOKSMART_IMPORTS_DISK', 'local'),
     ],
 
     'plugins' => [

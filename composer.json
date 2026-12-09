@@ -24,6 +24,7 @@
         "beyondcode/laravel-ai-sdk-claude": "^0.1.0",
         "booksmart/contracts": "^1.1",
         "booksmart/plugin-export-markdown": "*@dev",
+        "booksmart/plugin-import": "*@dev",
         "fivefilters/readability.php": "^4.0",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/ai": "^1.5",

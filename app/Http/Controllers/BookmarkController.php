@@ -10,6 +10,7 @@ use App\Bookmarking\Domain\InvalidUrl;
 use App\Bookmarking\Read\BookmarkDetails;
 use App\Bookmarking\Read\BookmarkFilters;
 use App\Bookmarking\Read\BookmarkList;
+use App\Bookmarking\Read\Imports;
 use App\Bookmarking\Read\WorkspaceTags;
 use App\Enrichment\Read\Digests;
 use App\Http\Requests\CaptureBookmarkRequest;
@@ -25,7 +26,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 class BookmarkController extends Controller
 {
-    public function index(Request $request, CurrentWorkspace $workspace, BookmarkList $bookmarks, WorkspaceTags $tags, BookmarkSources $sources): Response
+    public function index(Request $request, CurrentWorkspace $workspace, BookmarkList $bookmarks, WorkspaceTags $tags, BookmarkSources $sources, Imports $imports): Response
     {
         $filters = BookmarkFilters::fromInput($request->query());
 
@@ -34,6 +35,7 @@ class BookmarkController extends Controller
             'filters' => $filters->toArray(),
             'filterChoices' => BookmarkFilters::choices($tags->alphabetical($workspace->id()->value)),
             'importSources' => $sources->choicesIn($workspace->id()),
+            'imports' => $imports->latestIn($workspace->id()),
         ]);
     }
 

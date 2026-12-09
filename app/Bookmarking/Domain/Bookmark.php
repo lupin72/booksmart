@@ -53,15 +53,30 @@ final class Bookmark
         private bool $read = false,
         private ?string $note = null,
         private ?string $flagReason = null,
+        private ?ImportId $importId = null,
     ) {}
 
     /**
      * Capture a URL as a new, Pending Bookmark. Canonical URL uniqueness within
      * the Workspace is checked by the Capture use case before calling this.
+     *
+     * User Tags and the read state given here are part of the Capture (no
+     * BookmarkTagsEdited): they are saved with the new Bookmark, before any
+     * Processing step can load it.
+     *
+     * @param  list<string>  $userTags  blank tags are left out
+     * @param  ?ImportId  $importId  the Import that Captured it, if any: it then waits in the Processing line behind Bookmarks Captured by hand
      */
-    public static function capture(BookmarkId $id, WorkspaceId $workspaceId, string $url, CanonicalUrl $canonicalUrl): self
-    {
-        $bookmark = new self($id, $workspaceId, $url, $canonicalUrl, Processing::pending());
+    public static function capture(
+        BookmarkId $id,
+        WorkspaceId $workspaceId,
+        string $url,
+        CanonicalUrl $canonicalUrl,
+        array $userTags = [],
+        bool $read = false,
+        ?ImportId $importId = null,
+    ): self {
+        $bookmark = new self($id, $workspaceId, $url, $canonicalUrl, Processing::pending(), userTags: self::sorted(self::normaliseTags($userTags)), read: $read, importId: $importId);
         $bookmark->record(new BookmarkCaptured($id->value, $workspaceId->value, $url));
 
         return $bookmark;
@@ -89,8 +104,17 @@ final class Bookmark
         bool $read = false,
         ?string $note = null,
         ?string $flagReason = null,
+        ?ImportId $importId = null,
     ): self {
-        return new self($id, $workspaceId, $url, $canonicalUrl, $processing, $metadata, $suggestedTags, $digestTemplateVersion, $userTags, $removedTags, $favourite, $read, $note, $flagReason);
+        return new self($id, $workspaceId, $url, $canonicalUrl, $processing, $metadata, $suggestedTags, $digestTemplateVersion, $userTags, $removedTags, $favourite, $read, $note, $flagReason, $importId);
+    }
+
+    /**
+     * The Import that Captured the Bookmark, or null when it was Captured by hand.
+     */
+    public function importId(): ?ImportId
+    {
+        return $this->importId;
     }
 
     public function processing(): Processing

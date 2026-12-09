@@ -204,8 +204,9 @@ return [
     'defaults' => [
         'supervisor-1' => [
             'connection' => 'redis',
-            // Live progress broadcasts first: they are tiny and time-sensitive.
-            'queue' => ['broadcasts', 'default'],
+            // Live progress broadcasts first: they are tiny and time-sensitive;
+            // Imports last: a large one must not hold up new Captures.
+            'queue' => ['broadcasts', 'default', env('BOOKSMART_IMPORTS_QUEUE', 'imports')],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
             'maxProcesses' => 1,

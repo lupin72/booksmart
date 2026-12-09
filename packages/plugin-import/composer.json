@@ -1,0 +1,26 @@
+{
+    "name": "booksmart/plugin-import",
+    "description": "Booksmart Plugin: Import browser bookmark exports (Netscape HTML) and Pocket exports.",
+    "type": "library",
+    "license": "AGPL-3.0-only",
+    "require": {
+        "php": "^8.4",
+        "ext-dom": "*",
+        "ext-zip": "*",
+        "booksmart/contracts": "^1.0",
+        "illuminate/support": "^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Booksmart\\Plugins\\Import\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Booksmart\\Plugins\\Import\\ImportServiceProvider"
+            ]
+        }
+    },
+    "minimum-stability": "stable"
+}

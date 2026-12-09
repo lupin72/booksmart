@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Bookmarking\Application\BookmarkSources;
-use App\Bookmarking\Application\ImportBookmarks;
+use App\Bookmarking\Application\StartImport;
 use App\Identity\CurrentWorkspace;
-use Booksmart\Contracts\Sources\SourceFile;
 use Booksmart\Contracts\Sources\SourceUnreadable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,11 +15,12 @@ use Inertia\Inertia;
 
 /**
  * A Member Imports a file into the current Workspace through one of the
- * Sources its enabled Plugins offer.
+ * Sources its enabled Plugins offer. The Import runs in the background; the
+ * Bookmarks page shows its progress and summary.
  */
 class ImportController extends Controller
 {
-    public function store(Request $request, CurrentWorkspace $currentWorkspace, BookmarkSources $sources, ImportBookmarks $import): RedirectResponse
+    public function store(Request $request, CurrentWorkspace $currentWorkspace, BookmarkSources $sources, StartImport $import): RedirectResponse
     {
         $workspaceId = $currentWorkspace->id();
         $available = $sources->availableIn($workspaceId);
@@ -32,21 +32,17 @@ class ImportController extends Controller
 
         $file = $request->file('file');
         assert($file instanceof UploadedFile);
+        $sourceId = $request->string('source')->toString();
 
         try {
-            $summary = $import->handle(
-                $workspaceId,
-                $available[$request->string('source')->toString()],
-                new SourceFile($workspaceId->value, (string) $file->getRealPath(), $file->getClientOriginalName()),
-            );
+            $started = $import->handle($workspaceId, $sourceId, $available[$sourceId], (string) $file->getRealPath(), $file->getClientOriginalName());
         } catch (SourceUnreadable $e) {
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Import finished: :captured Captured, :saved already saved, :refused refused.', [
-            'captured' => $summary->captured,
-            'saved' => $summary->alreadySaved,
-            'refused' => $summary->refused,
+        Inertia::flash('toast', ['type' => 'success', 'message' => trans_choice('Import of :file started: :count entry.|Import of :file started: :count entries.', $started->total, [
+            'file' => $started->fileName,
+            'count' => $started->total,
         ])]);
 
         return to_route('bookmarks.index');

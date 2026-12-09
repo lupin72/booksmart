@@ -1,6 +1,7 @@
 <?php
 
 use App\Bookmarking\Application\BookmarkProcessingChanged;
+use App\Bookmarking\Application\ContinueImport;
 use App\Ingestion\Application\Transcription\TranscribeAudioChunk;
 use App\Ingestion\Application\Transcription\TranscribeRecording;
 
@@ -43,6 +44,13 @@ test('the Processing steps queue gives up on a job before Redis hands it to anot
 
     // Enrichment through the Claude Code CLI or over-long Content takes minutes, not seconds.
     expect($supervisor['timeout'])->toBeGreaterThanOrEqual(300)
+        ->and($supervisor['retry_after'])->toBeGreaterThan($supervisor['timeout']);
+});
+
+test('Imports run from a queue Horizon serves, with time for a whole batch of entries', function () {
+    $supervisor = supervisorFor(config()->string('booksmart.imports.queue'));
+
+    expect($supervisor['timeout'])->toBeGreaterThanOrEqual((new ContinueImport('import'))->timeout)
         ->and($supervisor['retry_after'])->toBeGreaterThan($supervisor['timeout']);
 });
 

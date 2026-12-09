@@ -8,6 +8,7 @@ use App\Bookmarking\Domain\BookmarkMetadata;
 use App\Bookmarking\Domain\BookmarkRepository;
 use App\Bookmarking\Domain\CanonicalUrl;
 use App\Bookmarking\Domain\DuplicateCanonicalUrl;
+use App\Bookmarking\Domain\ImportId;
 use App\Bookmarking\Domain\Processing;
 use App\Bookmarking\Domain\ProcessingState;
 use App\Bookmarking\Domain\ProcessingStep;
@@ -72,6 +73,7 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             'is_read' => $bookmark->isRead(),
             'note' => $bookmark->note(),
             'flag_reason' => $bookmark->flagReason(),
+            'import_id' => $bookmark->importId()?->value,
             'updated_at' => $now,
         ];
 
@@ -127,7 +129,7 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             return null;
         }
 
-        /** @var object{id: string, workspace_id: string, url: string, canonical_url: string, processing_state: string, failed_step: ?string, failure_reason: ?string, content_type: ?string, title: ?string, author: ?string, published_at: ?string, language: ?string, image_url: ?string, digest_template_version: ?int, is_favourite: bool, is_read: bool, note: ?string, flag_reason: ?string} $row */
+        /** @var object{id: string, workspace_id: string, url: string, canonical_url: string, processing_state: string, failed_step: ?string, failure_reason: ?string, content_type: ?string, title: ?string, author: ?string, published_at: ?string, language: ?string, image_url: ?string, digest_template_version: ?int, is_favourite: bool, is_read: bool, note: ?string, flag_reason: ?string, import_id: ?string} $row */
         $metadata = $row->content_type === null ? null : new BookmarkMetadata(
             contentType: ContentType::from($row->content_type),
             title: (string) $row->title,
@@ -170,6 +172,7 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             read: (bool) $row->is_read,
             note: $row->note,
             flagReason: $row->flag_reason,
+            importId: $row->import_id === null ? null : ImportId::fromString($row->import_id),
         );
     }
 

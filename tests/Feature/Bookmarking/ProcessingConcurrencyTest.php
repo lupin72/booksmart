@@ -2,8 +2,10 @@
 
 use App\Enrichment\Infrastructure\Ai\DigestAgent;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
+use Tests\Support\Imports;
 
 /**
  * Serves the recorded article at every URL of fieldnotes.example, except
@@ -142,6 +144,49 @@ test('a Bookmark that fails frees its slot, and the Bookmark that waited longest
 
     runQueueUntilEmpty();
     expect(processingStateOf($last))->toBe('ready');
+});
+
+test('a Bookmark Captured by hand during a large Import goes ahead of the imported Bookmarks waiting in line', function () {
+    config(['booksmart.processing.concurrency_per_workspace' => 1]);
+    $this->actingAs(User::factory()->create());
+    $this->put(route('plugins.enabled.update', 'import'), ['enabled' => true]);
+
+    $this->post(route('imports.store'), [
+        'source' => 'import/netscape-html',
+        'file' => UploadedFile::fake()->createWithContent('bookmarks.html', implode("\n", [
+            '<!DOCTYPE NETSCAPE-Bookmark-file-1>',
+            '<DL><p>',
+            '<DT><A HREF="https://fieldnotes.example/imported/1">One</A>',
+            '<DT><A HREF="https://fieldnotes.example/imported/2">Two</A>',
+            '<DT><A HREF="https://fieldnotes.example/imported/3">Three</A>',
+            '</DL><p>',
+        ])),
+    ]);
+    Imports::run();
+    $manual = captureInLine('https://fieldnotes.example/posts/by-hand');
+    $imported = fn () => collect($this->get(route('bookmarks.index'))->inertiaProps('bookmarks'))
+        ->filter(fn (array $bookmark) => str_contains($bookmark['url'], '/imported/'))
+        ->sortBy('url')
+        ->map(fn (array $bookmark) => $bookmark['processing']['state'])
+        ->values()
+        ->all();
+
+    // Every Extraction is picked up; only the first imported Bookmark may start.
+    foreach (range(1, 4) as $_) {
+        runNextJob();
+    }
+    expect($imported())->toBe(['enriching', 'pending', 'pending'])
+        ->and(processingStateOf($manual))->toBe('pending');
+
+    runNextJob(); // the first imported Bookmark is Enriched
+    runNextJob(); // ... and Indexed (Ready): the Bookmark Captured by hand is let in first
+    runNextJob();
+
+    expect(processingStateOf($manual))->toBe('enriching')
+        ->and($imported())->toBe(['ready', 'pending', 'pending']);
+
+    runQueueUntilEmpty();
+    expect($imported())->toBe(['ready', 'ready', 'ready']);
 });
 
 test('Reprocessing every out-of-date Digest waits in the same line', function () {

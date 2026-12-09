@@ -6,6 +6,8 @@ import { FlaggedBadge } from '@/components/flagged-badge';
 import Heading from '@/components/heading';
 import { ImportForm } from '@/components/import-form';
 import type { ImportSource } from '@/components/import-form';
+import { ImportProgressList } from '@/components/import-progress';
+import type { ImportProgress } from '@/components/import-progress';
 import InputError from '@/components/input-error';
 import { isProcessing, ProcessingBadge } from '@/components/processing-badge';
 import { Badge } from '@/components/ui/badge';
@@ -25,11 +27,13 @@ export default function BookmarksIndex({
     filters,
     filterChoices,
     importSources,
+    imports,
 }: {
     bookmarks: BookmarkListItem[];
     filters: Filters;
     filterChoices: BookmarkFilterChoices;
     importSources: ImportSource[];
+    imports: ImportProgress[];
 }) {
     // A Quick Capture (bookmarklet, share sheet) without a web address lands here with its error.
     const quickCaptureError = usePage().props.errors.url;
@@ -88,6 +92,7 @@ export default function BookmarksIndex({
                 </Form>
 
                 <ImportForm sources={importSources} />
+                <ImportProgressList imports={imports} />
 
                 <BookmarkFilters filters={filters} choices={filterChoices} />
 

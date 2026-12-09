@@ -4,10 +4,13 @@ namespace App\Bookmarking;
 
 use App\Bookmarking\Application\BroadcastProcessingChanges;
 use App\Bookmarking\Application\DeleteWorkspaceBookmarks;
+use App\Bookmarking\Application\ImportFiles;
 use App\Bookmarking\Application\LetWaitingBookmarksIn;
 use App\Bookmarking\Domain\BookmarkRepository;
+use App\Bookmarking\Domain\ImportRepository;
 use App\Bookmarking\Domain\ProcessingLine;
 use App\Bookmarking\Infrastructure\DatabaseBookmarkRepository;
+use App\Bookmarking\Infrastructure\DatabaseImportRepository;
 use App\Bookmarking\Infrastructure\DatabaseProcessingLine;
 use App\Identity\Application\WorkspaceDeleting;
 use Booksmart\Contracts\Events\BookmarkDeleted;
@@ -27,6 +30,7 @@ class BookmarkingServiceProvider extends ServiceProvider
     public array $bindings = [
         BookmarkRepository::class => DatabaseBookmarkRepository::class,
         ProcessingLine::class => DatabaseProcessingLine::class,
+        ImportRepository::class => DatabaseImportRepository::class,
     ];
 
     public function boot(): void
@@ -34,6 +38,7 @@ class BookmarkingServiceProvider extends ServiceProvider
         // A Bookmark that leaves active Processing (or is deleted) frees a slot of its Workspace.
         Event::listen([BookmarkIndexed::class, BookmarkProcessingFailed::class, BookmarkDeleted::class], LetWaitingBookmarksIn::class);
         Event::listen(WorkspaceDeleting::class, DeleteWorkspaceBookmarks::class);
+        Event::listen(WorkspaceDeleting::class, ImportFiles::class);
 
         // Members watching the Workspace see every Processing state change live.
         Event::listen(BroadcastProcessingChanges::EVENTS, BroadcastProcessingChanges::class);

@@ -27,6 +27,7 @@ interface ProcessingLine
     /**
      * Take out of the line the longest-waiting Bookmarks of the Workspace
      * that fit its free Processing slots, so their first step can start.
+     * Bookmarks Captured by hand go before those an Import Captured.
      *
      * @return list<BookmarkId>
      */

@@ -14,6 +14,8 @@ use Illuminate\Database\ConnectionInterface;
  * Workspace for the length of their transaction, so two workers can never
  * both take the last free slot, and a Bookmark that joins the line while
  * another finishes is always seen by whoever lets the next ones in.
+ * Waiting Bookmarks are let in by the time they joined the line, those
+ * Captured by hand before those an Import Captured.
  */
 final readonly class DatabaseProcessingLine implements ProcessingLine
 {
@@ -52,13 +54,17 @@ final readonly class DatabaseProcessingLine implements ProcessingLine
                 return [];
             }
 
+            // Bookmarks Captured by hand go first, so a large Import never
+            // holds up a new Capture for longer than the line's own slots.
             /** @var list<string> $ids */
             $ids = $this->db->table('processing_line')
-                ->where('workspace_id', $workspaceId->value)
-                ->orderBy('waiting_since')
-                ->orderBy('bookmark_id')
+                ->join('bookmarks', 'bookmarks.id', '=', 'processing_line.bookmark_id')
+                ->where('processing_line.workspace_id', $workspaceId->value)
+                ->orderByRaw('bookmarks.import_id is not null')
+                ->orderBy('processing_line.waiting_since')
+                ->orderBy('processing_line.bookmark_id')
                 ->limit($free)
-                ->pluck('bookmark_id')
+                ->pluck('processing_line.bookmark_id')
                 ->all();
 
             $this->db->table('processing_line')->whereIn('bookmark_id', $ids)->delete();
