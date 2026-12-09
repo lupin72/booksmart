@@ -3,6 +3,7 @@
 use App\Enrichment\Infrastructure\Ai\DigestAgent;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
+use Tests\Support\Eventually;
 
 test('an Owner edits a Template, sees the Digest is out of date and Reprocesses it with the new Template', function () {
     Http::fake(['https://fieldnotes.example/*' => fn () => Http::response(
@@ -30,25 +31,24 @@ test('an Owner edits a Template, sees the Digest is out of date and Reprocesses 
 
     $this->actingAs(User::factory()->create());
 
-    visit('/bookmarks')
+    $page = visit('/bookmarks')
         ->fill('url', 'https://fieldnotes.example/2026/03/slow-web')
-        ->press('Capture')
-        ->assertSee('Modern pages are heavy and distracting.')
+        ->press('Capture');
+    Eventually::see($page, 'Modern pages are heavy and distracting.')
         ->assertDontSee('Written with an older Template');
 
-    visit('/settings/templates')
-        ->assertSee('Articles Template')
+    $page = Eventually::see(visit('/settings/templates'), 'Articles Template')
         ->fill('#template-article-instructions', 'Write for a busy web developer.')
         ->click('[data-test="template-article"] button:has-text("Add Custom Field")')
         ->fill('[data-test="template-article"] [aria-label="Custom Field 1 name"]', 'Verdict')
-        ->press('Save Articles Template')
-        ->assertSee('Version 2.');
+        ->press('Save Articles Template');
+    Eventually::see($page, 'Version 2.');
 
-    visit('/bookmarks')
-        ->click('The case for a slower web')
-        ->assertSee('Written with an older Template')
-        ->press('Reprocess with new Template')
-        ->assertSee('Heavy pages waste the reader\'s attention.')
+    $page = Eventually::see(visit('/bookmarks'), 'The case for a slower web')
+        ->click('The case for a slower web');
+    $page = Eventually::see($page, 'Written with an older Template')
+        ->press('Reprocess with new Template');
+    Eventually::see($page, 'Heavy pages waste the reader\'s attention.')
         ->assertSee('Verdict')
         ->assertSee('Worth reading for any web developer.')
         ->assertDontSee('Written with an older Template')

@@ -23,8 +23,10 @@ final class ReverbServer
 
     private function __construct(private readonly InvokedProcess $process, public readonly int $port) {}
 
-    public static function start(int $port = 8090): self
+    public static function start(?int $port = null): self
     {
+        $port ??= self::freePort();
+
         $process = Process::path(base_path())
             ->forever()
             ->env([
@@ -57,6 +59,20 @@ final class ReverbServer
     {
         // SIGTERM, then SIGKILL if it has not exited after a few seconds.
         $this->process->stop(3);
+    }
+
+    private static function freePort(): int
+    {
+        $socket = stream_socket_server('tcp://127.0.0.1:0');
+
+        if ($socket === false) {
+            throw new RuntimeException('No free port for Reverb.');
+        }
+
+        $port = (int) substr((string) strrchr((string) stream_socket_get_name($socket, false), ':'), 1);
+        fclose($socket);
+
+        return $port;
     }
 
     private function waitUntilListening(): void
