@@ -8,6 +8,7 @@ use Booksmart\Contracts\Events\BookmarkDeleted;
 use Booksmart\Contracts\Events\BookmarkEnriched;
 use Booksmart\Contracts\Events\BookmarkEvent;
 use Booksmart\Contracts\Events\BookmarkIndexed;
+use Booksmart\Contracts\Events\BookmarkNoteEdited;
 use Booksmart\Contracts\Events\BookmarkProcessingFailed;
 use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Booksmart\Contracts\Events\ContentExtracted;
@@ -46,6 +47,9 @@ final class Bookmark
         private ?int $digestTemplateVersion = null,
         private array $userTags = [],
         private array $removedTags = [],
+        private bool $favourite = false,
+        private bool $read = false,
+        private ?string $note = null,
     ) {}
 
     /**
@@ -78,8 +82,11 @@ final class Bookmark
         ?int $digestTemplateVersion,
         array $userTags = [],
         array $removedTags = [],
+        bool $favourite = false,
+        bool $read = false,
+        ?string $note = null,
     ): self {
-        return new self($id, $workspaceId, $url, $canonicalUrl, $processing, $metadata, $suggestedTags, $digestTemplateVersion, $userTags, $removedTags);
+        return new self($id, $workspaceId, $url, $canonicalUrl, $processing, $metadata, $suggestedTags, $digestTemplateVersion, $userTags, $removedTags, $favourite, $read, $note);
     }
 
     public function processing(): Processing
@@ -148,6 +155,57 @@ final class Bookmark
         $this->userTags = self::without($this->userTags, [$tag]);
         $this->suggestedTags = self::without($this->suggestedTags, [$tag]);
         $this->removedTags = self::sorted([...self::without($this->removedTags, [$tag]), $tag]);
+    }
+
+    public function isFavourite(): bool
+    {
+        return $this->favourite;
+    }
+
+    /**
+     * Mark or unmark the Bookmark as one of the Member's favourites.
+     */
+    public function markFavourite(bool $favourite = true): void
+    {
+        $this->favourite = $favourite;
+    }
+
+    public function isRead(): bool
+    {
+        return $this->read;
+    }
+
+    /**
+     * Mark the Bookmark as read, or back as unread (in the reading queue).
+     */
+    public function markRead(bool $read = true): void
+    {
+        $this->read = $read;
+    }
+
+    /**
+     * The Member's personal Note, or null when there is none.
+     */
+    public function note(): ?string
+    {
+        return $this->note;
+    }
+
+    /**
+     * Add, change or clear (blank text) the Note. Surrounding whitespace is
+     * dropped; nothing is recorded when the Note does not change.
+     */
+    public function editNote(?string $note): void
+    {
+        $note = trim((string) $note);
+        $note = $note === '' ? null : $note;
+
+        if ($note === $this->note) {
+            return;
+        }
+
+        $this->note = $note;
+        $this->record(new BookmarkNoteEdited($this->id->value, $this->workspaceId->value));
     }
 
     /**

@@ -3,8 +3,10 @@
 namespace App\Search;
 
 use App\Search\Application\IndexBookmark;
+use App\Search\Application\IndexNote;
 use App\Search\Console\ReembedCommand;
 use Booksmart\Contracts\Events\BookmarkEnriched;
+use Booksmart\Contracts\Events\BookmarkNoteEdited;
 use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -18,6 +20,7 @@ class SearchServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Event::listen([BookmarkEnriched::class, BookmarkProcessingResumed::class], IndexBookmark::class);
+        Event::listen(BookmarkNoteEdited::class, IndexNote::class);
 
         if ($this->app->runningInConsole()) {
             $this->commands([ReembedCommand::class]);

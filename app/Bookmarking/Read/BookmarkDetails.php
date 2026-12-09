@@ -45,11 +45,11 @@ final readonly class BookmarkDetails
             return null;
         }
 
-        /** @var object{id: string, url: string, title: ?string, content_type: ?string, author: ?string, published_at: ?string, language: ?string, image_url: ?string, processing_state: string, failed_step: ?string, failure_reason: ?string, created_at: string}|null $row */
+        /** @var object{id: string, url: string, title: ?string, content_type: ?string, author: ?string, published_at: ?string, language: ?string, image_url: ?string, processing_state: string, failed_step: ?string, failure_reason: ?string, is_favourite: bool, is_read: bool, note: ?string, created_at: string}|null $row */
         $row = $this->db->table('bookmarks')
             ->where('workspace_id', $workspaceId->value)
             ->where('id', $bookmarkId)
-            ->first(['id', 'url', 'title', 'content_type', 'author', 'published_at', 'language', 'image_url', 'processing_state', 'failed_step', 'failure_reason', 'created_at']);
+            ->first(['id', 'url', 'title', 'content_type', 'author', 'published_at', 'language', 'image_url', 'processing_state', 'failed_step', 'failure_reason', 'is_favourite', 'is_read', 'note', 'created_at']);
 
         if ($row === null) {
             return null;
@@ -67,6 +67,9 @@ final readonly class BookmarkDetails
             processing: new ProcessingView($row->processing_state, $row->failed_step, $row->failure_reason),
             tags: BookmarkTags::of($this->db, $workspaceId, [$row->id])[$row->id] ?? [],
             capturedAt: Carbon::parse($row->created_at)->toIso8601String(),
+            favourite: (bool) $row->is_favourite,
+            read: (bool) $row->is_read,
+            note: $row->note,
             userTags: BookmarkTags::of($this->db, $workspaceId, [$row->id], kind: 'user')[$row->id] ?? [],
         );
     }

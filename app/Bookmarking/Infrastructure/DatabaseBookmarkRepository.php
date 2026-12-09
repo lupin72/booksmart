@@ -68,6 +68,9 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             'language' => $metadata?->language,
             'image_url' => $metadata?->imageUrl,
             'digest_template_version' => $bookmark->digestTemplateVersion(),
+            'is_favourite' => $bookmark->isFavourite(),
+            'is_read' => $bookmark->isRead(),
+            'note' => $bookmark->note(),
             'updated_at' => $now,
         ];
 
@@ -123,7 +126,7 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             return null;
         }
 
-        /** @var object{id: string, workspace_id: string, url: string, canonical_url: string, processing_state: string, failed_step: ?string, failure_reason: ?string, content_type: ?string, title: ?string, author: ?string, published_at: ?string, language: ?string, image_url: ?string, digest_template_version: ?int} $row */
+        /** @var object{id: string, workspace_id: string, url: string, canonical_url: string, processing_state: string, failed_step: ?string, failure_reason: ?string, content_type: ?string, title: ?string, author: ?string, published_at: ?string, language: ?string, image_url: ?string, digest_template_version: ?int, is_favourite: bool, is_read: bool, note: ?string} $row */
         $metadata = $row->content_type === null ? null : new BookmarkMetadata(
             contentType: ContentType::from($row->content_type),
             title: (string) $row->title,
@@ -162,6 +165,9 @@ final readonly class DatabaseBookmarkRepository implements BookmarkRepository
             digestTemplateVersion: $row->digest_template_version === null ? null : (int) $row->digest_template_version,
             userTags: self::named($tags, self::USER),
             removedTags: $removedTags,
+            favourite: (bool) $row->is_favourite,
+            read: (bool) $row->is_read,
+            note: $row->note,
         );
     }
 

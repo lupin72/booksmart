@@ -21,6 +21,22 @@ export type BookmarkListItem = {
     processing: Processing;
     tags: string[];
     capturedAt: string;
+    favourite: boolean;
+    read: boolean;
+};
+
+export type BookmarkFilters = {
+    tag: string | null;
+    type: string | null;
+    favourite: boolean;
+    read: 'read' | 'unread' | null;
+    state: ProcessingState | null;
+};
+
+export type BookmarkFilterChoices = {
+    tags: string[];
+    types: string[];
+    states: ProcessingState[];
 };
 
 export type BookmarkDetail = BookmarkListItem & {
@@ -28,6 +44,7 @@ export type BookmarkDetail = BookmarkListItem & {
     publishedAt: string | null;
     language: string | null;
     userTags: string[];
+    note: string | null;
 };
 
 export type Digest = {

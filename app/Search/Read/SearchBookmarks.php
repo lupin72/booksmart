@@ -31,9 +31,10 @@ final readonly class SearchBookmarks
     ) {}
 
     /**
+     * @param  (callable(list<string>): list<string>)|null  $narrow  keeps the Bookmark ids (best first) a filter allows, in order
      * @return list<SearchResult> best first
      */
-    public function search(WorkspaceId $workspaceId, string $query): array
+    public function search(WorkspaceId $workspaceId, string $query, ?callable $narrow = null): array
     {
         $query = trim($query);
 
@@ -44,8 +45,11 @@ final readonly class SearchBookmarks
         $semantic = $this->bySimilarity($workspaceId, $query);
         $lexical = $this->byWords($workspaceId, $query);
 
+        /** @var list<string> $ranked */
+        $ranked = array_keys(RankFusion::fuse([$semantic['bookmarks'], $lexical['bookmarks']]));
+
         $bookmarks = array_slice(
-            array_keys(RankFusion::fuse([$semantic['bookmarks'], $lexical['bookmarks']])),
+            $narrow === null ? $ranked : $narrow($ranked),
             0,
             max(1, $this->config->integer('booksmart.search.results')),
         );
