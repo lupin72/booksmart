@@ -32,6 +32,7 @@ through the token: another Workspace's Bookmarks answer `404 not_found`.
 | `bookmarks:capture` | `POST /bookmarks`                                                |
 | `bookmarks:read`    | `GET /bookmarks`, `GET /bookmarks/{id}`                          |
 | `bookmarks:tag`     | `POST /bookmarks/{id}/tags`, `DELETE /bookmarks/{id}/tags/{tag}` |
+| `bookmarks:delete`  | `DELETE /bookmarks/{id}`                                         |
 | `search`            | `GET /search`                                                    |
 
 A request whose token lacks the ability answers `403 missing_ability`.
@@ -195,10 +196,19 @@ Removes the tag (URL-encode it); Enrichment will not suggest it again.
 Both tag endpoints answer with the Bookmark's tags afterwards:
 `{ "data": { "id": "…", "tags": ["rivers"], "userTags": ["rivers"] } }`.
 
+### `DELETE /bookmarks/{id}` — `bookmarks:delete`
+
+Deletes the Bookmark for good, with its Content, Digest, tags, Note and
+stored files. Answers `204 No Content`; `404 not_found` when it does not
+exist (or is not in the token's Workspace).
+
 ### `GET /search?q=...` — `search`
 
 Hybrid Search (by meaning and by exact words) in the Workspace. `q` is
-required (at most 500 characters). Results are best first, each with the
+required (at most 500 characters). The Bookmark list's filters narrow the
+results: `tag`, `type` (a Content Type, e.g. `article`, `video`),
+`favourite=1`, `read` (`read` or `unread`) and `state` (a Processing state,
+e.g. `ready`); unknown values are ignored. Results are best first, each with the
 Chunk of its Content that matched best (`null` when only the title or
 summary matched):
 

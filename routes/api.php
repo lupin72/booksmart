@@ -24,5 +24,7 @@ Route::prefix('v1')->middleware(['auth:sanctum', 'throttle:120,1'])->group(funct
         ->middleware('abilities:bookmarks:tag')
         ->name('api.bookmarks.tags.destroy');
 
+    Route::delete('bookmarks/{bookmark}', [BookmarkController::class, 'destroy'])->middleware('abilities:bookmarks:delete')->name('api.bookmarks.destroy');
+
     Route::get('search', SearchController::class)->middleware('abilities:search')->name('api.search');
 });

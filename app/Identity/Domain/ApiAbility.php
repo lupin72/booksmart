@@ -10,6 +10,7 @@ enum ApiAbility: string
     case Capture = 'bookmarks:capture';
     case Read = 'bookmarks:read';
     case Tag = 'bookmarks:tag';
+    case Delete = 'bookmarks:delete';
     case Search = 'search';
 
     public function label(): string
@@ -18,6 +19,7 @@ enum ApiAbility: string
             self::Capture => 'Capture Bookmarks',
             self::Read => 'List and read Bookmarks',
             self::Tag => 'Edit tags',
+            self::Delete => 'Delete Bookmarks',
             self::Search => 'Search',
         };
     }

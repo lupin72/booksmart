@@ -90,6 +90,17 @@ test('tag edits through the API make User Tags and remove tags', function () {
         ->assertJsonStructure(['error' => ['fields' => ['tag']]]);
 });
 
+test('a Bookmark is deleted for good through the API', function () {
+    $token = ApiTokens::for(User::factory()->create(), ['bookmarks:capture', 'bookmarks:read', 'bookmarks:delete']);
+    $id = apiCaptureReady($token, 'https://gone.example/page', 'Gone page', 'gone');
+
+    ApiTokens::client($token)->deleteJson("/api/v1/bookmarks/{$id}")->assertNoContent();
+
+    ApiTokens::client($token)->getJson("/api/v1/bookmarks/{$id}")->assertNotFound();
+    ApiTokens::client($token)->getJson('/api/v1/bookmarks')->assertJsonCount(0, 'data');
+    ApiTokens::client($token)->deleteJson("/api/v1/bookmarks/{$id}")->assertNotFound();
+});
+
 test('each endpoint needs its ability', function (array $abilities, string $method, string $path, array $body = []) {
     $member = User::factory()->create();
     $setup = ApiTokens::for($member, ['bookmarks:capture'], 'setup');
@@ -105,6 +116,7 @@ test('each endpoint needs its ability', function (array $abilities, string $meth
     'detail needs bookmarks:read' => [['bookmarks:capture', 'bookmarks:tag'], 'GET', '/api/v1/bookmarks/{id}'],
     'tagging needs bookmarks:tag' => [['bookmarks:read'], 'POST', '/api/v1/bookmarks/{id}/tags', ['tag' => 'x']],
     'untagging needs bookmarks:tag' => [['bookmarks:read'], 'DELETE', '/api/v1/bookmarks/{id}/tags/kept'],
+    'deleting needs bookmarks:delete' => [['bookmarks:read', 'bookmarks:tag'], 'DELETE', '/api/v1/bookmarks/{id}'],
 ]);
 
 test("the API never shows or touches another Workspace's Bookmarks", function () {
@@ -113,7 +125,7 @@ test("the API never shows or touches another Workspace's Bookmarks", function ()
     $theirs = apiCaptureReady($theirToken, 'https://secret.example/plans', 'Mallory secret plans', 'mallory-only-tag');
     $other->remember('https://secret.example/plans', 'Mallory secret plans', 'mallory-only-tag', $theirs);
 
-    $token = ApiTokens::for(User::factory()->create(), ['bookmarks:capture', 'bookmarks:read', 'bookmarks:tag']);
+    $token = ApiTokens::for(User::factory()->create(), ['bookmarks:capture', 'bookmarks:read', 'bookmarks:tag', 'bookmarks:delete']);
     apiCaptureReady($token, 'https://ada.example/notes', 'Ada notes', 'engines');
 
     expect(ApiTokens::client($token)->getJson('/api/v1/bookmarks')->assertOk()->assertJsonCount(1, 'data'))->toHideWorkspace($other);
@@ -122,6 +134,7 @@ test("the API never shows or touches another Workspace's Bookmarks", function ()
         ['GET', "/api/v1/bookmarks/{$theirs}", []],
         ['POST', "/api/v1/bookmarks/{$theirs}/tags", ['tag' => 'hijacked']],
         ['DELETE', "/api/v1/bookmarks/{$theirs}/tags/mallory-only-tag", []],
+        ['DELETE', "/api/v1/bookmarks/{$theirs}", []],
         ['GET', '/api/v1/bookmarks/not-a-uuid', []],
     ] as [$method, $path, $body]) {
         expect(ApiTokens::client($token)->json($method, $path, $body)

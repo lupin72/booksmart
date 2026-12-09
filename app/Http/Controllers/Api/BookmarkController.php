@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Bookmarking\Application\BookmarkNotFound;
 use App\Bookmarking\Application\CaptureBookmark;
+use App\Bookmarking\Application\DeleteBookmark;
 use App\Bookmarking\Domain\BookmarkId;
 use App\Bookmarking\Domain\InvalidUrl;
 use App\Bookmarking\Read\BookmarkDetails;
@@ -14,11 +16,12 @@ use App\Ingestion\Application\KeepProvidedContent;
 use App\Ingestion\Read\Contents;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * API: Capture (with optional Provided Content), list and read the
+ * API: Capture (with optional Provided Content), list, read and delete the
  * Bookmarks of the API Token's Workspace.
  */
 class BookmarkController extends Controller
@@ -68,6 +71,20 @@ class BookmarkController extends Controller
             ['data' => [...$this->detail($result->bookmarkId->value, $workspace, $details, $contents, $digests), 'alreadyCaptured' => $result->alreadyCaptured]],
             $result->alreadyCaptured ? 200 : 201,
         );
+    }
+
+    /**
+     * Hard delete: the Bookmark and everything kept about it are gone.
+     */
+    public function destroy(string $bookmark, CurrentWorkspace $workspace, DeleteBookmark $delete): Response
+    {
+        try {
+            $delete->handle($workspace->id(), $bookmark);
+        } catch (BookmarkNotFound $e) {
+            throw new NotFoundHttpException(previous: $e);
+        }
+
+        return response()->noContent();
     }
 
     public function show(string $bookmark, CurrentWorkspace $workspace, BookmarkDetails $details, Contents $contents, Digests $digests): JsonResponse

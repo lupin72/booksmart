@@ -66,3 +66,30 @@ test("API Search needs the search ability and a query, and never finds another W
         ->assertForbidden()
         ->assertJsonPath('error.code', 'missing_ability');
 });
+
+test('API Search takes the Bookmark list filters', function () {
+    $member = User::factory()->create();
+    $this->actingAs($member);
+    $weekend = basename(ArticlePage::capture('https://bakery.example/weekend-loaf', 'A weekend sourdough loaf', [
+        'A sourdough loaf for the weekend needs flour, water, salt and a starter.',
+        'Bake the loaf in a very hot oven on Saturday morning.',
+    ]));
+    ArticlePage::capture('https://bakery.example/weekday-loaf', 'A weekday sourdough loaf', [
+        'A quicker sourdough loaf for weekdays uses more starter and less time.',
+        'Bake the loaf in a very hot oven after work.',
+    ]);
+    $this->post(route('bookmarks.tags.store', $weekend), ['tag' => 'Weekend']);
+    $this->put(route('bookmarks.favourite.store', $weekend));
+    $token = ApiTokens::for($member, ['search']);
+
+    expect(ApiTokens::client($token)->getJson('/api/v1/search?q=sourdough')->json('data'))->toHaveCount(2);
+
+    foreach (['tag=weekend', 'favourite=1', 'state=ready&tag=weekend'] as $filter) {
+        ApiTokens::client($token)->getJson("/api/v1/search?q=sourdough&{$filter}")
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.title', 'A weekend sourdough loaf');
+    }
+
+    ApiTokens::client($token)->getJson('/api/v1/search?q=sourdough&type=video')->assertOk()->assertJsonCount(0, 'data');
+});
