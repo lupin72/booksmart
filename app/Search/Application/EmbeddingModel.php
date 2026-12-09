@@ -98,7 +98,7 @@ final readonly class EmbeddingModel
             }
         }
 
-        if (Edition::current() === Edition::Saas && $driver !== 'ollama') {
+        if (Edition::isSaas() && $driver !== 'ollama') {
             throw new EmbeddingsUnavailable('This Workspace has no Provider Credentials for embeddings. An Owner can add an OpenAI key in Settings → AI providers.');
         }
 

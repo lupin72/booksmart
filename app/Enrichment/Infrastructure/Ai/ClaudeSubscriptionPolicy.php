@@ -22,7 +22,7 @@ final readonly class ClaudeSubscriptionPolicy
      */
     public function ensureAllowed(): void
     {
-        if (Edition::current() !== Edition::Saas) {
+        if (! Edition::isSaas()) {
             return;
         }
 

@@ -14,7 +14,7 @@ final readonly class Registration
 
     public function isOpen(): bool
     {
-        return Edition::current() === Edition::Saas || ! $this->hasUsers();
+        return Edition::isSaas() || ! $this->hasUsers();
     }
 
     /**
@@ -22,7 +22,7 @@ final readonly class Registration
      */
     public function grantsInstanceAdmin(): bool
     {
-        return Edition::current() === Edition::SelfHosted && ! $this->hasUsers();
+        return ! Edition::isSaas() && ! $this->hasUsers();
     }
 
     /**

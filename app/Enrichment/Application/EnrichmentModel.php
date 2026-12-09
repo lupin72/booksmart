@@ -119,7 +119,7 @@ final readonly class EnrichmentModel
             }
         }
 
-        if (Edition::current() === Edition::Saas) {
+        if (Edition::isSaas()) {
             throw new ProcessingStepFailed('This Workspace has no Provider Credentials for Enrichment. An Owner can add an Anthropic or OpenAI key in Settings → AI providers.');
         }
 

@@ -11,4 +11,12 @@ enum Edition: string
     {
         return self::from(config()->string('booksmart.edition'));
     }
+
+    /**
+     * Whether this installation is the hosted SaaS (not a self-hosted one).
+     */
+    public static function isSaas(): bool
+    {
+        return self::current() === self::Saas;
+    }
 }

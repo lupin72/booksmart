@@ -60,7 +60,7 @@ final readonly class AiTranscriber implements Transcriber
             }
         }
 
-        if (Edition::current() === Edition::Saas) {
+        if (Edition::isSaas()) {
             throw new ExtractionFailed('This Workspace has no Provider Credentials for transcription. An Owner can add a Groq or OpenAI key in Settings → AI providers.');
         }
 

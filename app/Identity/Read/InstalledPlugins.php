@@ -53,7 +53,7 @@ final class InstalledPlugins
             return false;
         }
 
-        return Edition::current() === Edition::SelfHosted
+        return ! Edition::isSaas()
             || in_array($pluginId, $this->config->array('booksmart.plugins.saas_allowed'), true);
     }
 
