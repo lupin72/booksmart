@@ -1,32 +1,42 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
+import { BookmarkMarks } from '@/components/bookmark-marks';
+import { BookmarkNote } from '@/components/bookmark-note';
+import { BookmarkTags } from '@/components/bookmark-tags';
+import { DeleteBookmark } from '@/components/delete-bookmark';
 import { FlaggedBadge, FlaggedNotice } from '@/components/flagged-badge';
 import Heading from '@/components/heading';
-import {
-    isProcessing,
-    ProcessingBadge,
-    useProcessingPoll,
-} from '@/components/processing-badge';
+import { isProcessing, ProcessingBadge } from '@/components/processing-badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
-import { index } from '@/routes/bookmarks';
-import type { BookmarkDetail, Digest } from '@/types';
+import { Button } from '@/components/ui/button';
+import { useProcessingUpdates } from '@/hooks/use-processing-updates';
+import {
+    index,
+    original as originalFile,
+    reprocess,
+    retry,
+} from '@/routes/bookmarks';
+import type { BookmarkDetail, Digest, OriginalFile } from '@/types';
 
 export default function BookmarkShow({
     bookmark,
     content,
     digest,
+    original,
     status,
 }: {
     bookmark: BookmarkDetail;
     content: string | null;
     digest: Digest | null;
+    original: OriginalFile | null;
     status: string | null;
 }) {
-    useProcessingPoll(isProcessing(bookmark.processing), [
-        'bookmark',
-        'content',
-        'digest',
-    ]);
+    useProcessingUpdates(
+        isProcessing(bookmark.processing),
+        ['bookmark', 'content', 'digest', 'original'],
+        bookmark.id,
+    );
+
+    const canReprocess = !isProcessing(bookmark.processing);
 
     const details = [
         bookmark.author,
@@ -40,6 +50,15 @@ export default function BookmarkShow({
             <Head title={bookmark.title ?? 'Bookmark'} />
 
             <div className="flex h-full max-w-3xl flex-1 flex-col gap-6 p-4">
+                {status === 'captured' && (
+                    <Alert>
+                        <AlertTitle>Saved to Booksmart</AlertTitle>
+                        <AlertDescription>
+                            Booksmart is reading this page in the background.
+                        </AlertDescription>
+                    </Alert>
+                )}
+
                 {status === 'already-captured' && (
                     <Alert>
                         <AlertTitle>Already captured</AlertTitle>
@@ -65,14 +84,42 @@ export default function BookmarkShow({
                         title={bookmark.title ?? bookmark.url}
                         description={bookmark.url}
                     />
-                    <a
-                        href={bookmark.url}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        className="text-sm underline underline-offset-4"
-                    >
-                        Open the original
-                    </a>
+                    <div className="flex flex-wrap items-center gap-4">
+                        <BookmarkMarks
+                            bookmarkId={bookmark.id}
+                            favourite={bookmark.favourite}
+                            read={bookmark.read}
+                        />
+                        <a
+                            href={bookmark.url}
+                            target="_blank"
+                            rel="noopener noreferrer nofollow"
+                            className="text-sm underline underline-offset-4"
+                        >
+                            Open the original
+                        </a>
+                        {original && (
+                            <a
+                                href={originalFile.url(bookmark.id)}
+                                download={original.filename}
+                                className="text-sm underline underline-offset-4"
+                            >
+                                Download PDF ({describeFile(original)})
+                            </a>
+                        )}
+                        {canReprocess && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    router.post(reprocess.url(bookmark.id))
+                                }
+                            >
+                                Reprocess
+                            </Button>
+                        )}
+                        <DeleteBookmark bookmarkId={bookmark.id} />
+                    </div>
                 </div>
 
                 {bookmark.processing.state === 'failed' && (
@@ -81,7 +128,43 @@ export default function BookmarkShow({
                             Failed while {bookmark.processing.failedStep}
                         </AlertTitle>
                         <AlertDescription>
-                            {bookmark.processing.failureReason}
+                            <p>{bookmark.processing.failureReason}</p>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="mt-2"
+                                onClick={() =>
+                                    router.post(retry.url(bookmark.id))
+                                }
+                            >
+                                Retry {bookmark.processing.failedStep}
+                            </Button>
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {digest?.outOfDate && (
+                    <Alert data-test="digest-out-of-date">
+                        <AlertTitle>Written with an older Template</AlertTitle>
+                        <AlertDescription>
+                            <p>
+                                This Digest comes from version{' '}
+                                {digest.templateVersion} of the Template; the
+                                current version is{' '}
+                                {digest.currentTemplateVersion}.
+                            </p>
+                            {canReprocess && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="mt-2"
+                                    onClick={() =>
+                                        router.post(reprocess.url(bookmark.id))
+                                    }
+                                >
+                                    Reprocess with new Template
+                                </Button>
+                            )}
                         </AlertDescription>
                     </Alert>
                 )}
@@ -99,18 +182,40 @@ export default function BookmarkShow({
                                 <li key={point}>{point}</li>
                             ))}
                         </ul>
+                        {digest.customFields.length > 0 && (
+                            <dl className="space-y-3" data-test="custom-fields">
+                                {digest.customFields.map((field) => (
+                                    <div key={field.name} className="space-y-1">
+                                        <dt className="text-sm font-medium">
+                                            {field.name}
+                                        </dt>
+                                        <dd className="text-sm text-muted-foreground">
+                                            {field.type === 'list' ? (
+                                                <ul className="list-disc space-y-1 pl-5">
+                                                    {field.value.map((item) => (
+                                                        <li key={item}>
+                                                            {item}
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            ) : (
+                                                field.value || '—'
+                                            )}
+                                        </dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        )}
                     </section>
                 )}
 
-                {bookmark.tags.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                        {bookmark.tags.map((tag) => (
-                            <Badge key={tag} variant="outline">
-                                {tag}
-                            </Badge>
-                        ))}
-                    </div>
-                )}
+                <BookmarkTags
+                    bookmarkId={bookmark.id}
+                    tags={bookmark.tags}
+                    userTags={bookmark.userTags}
+                />
+
+                <BookmarkNote bookmarkId={bookmark.id} note={bookmark.note} />
 
                 {content && (
                     <section className="space-y-3">
@@ -123,6 +228,17 @@ export default function BookmarkShow({
             </div>
         </>
     );
+}
+
+function describeFile(file: OriginalFile): string {
+    const size =
+        file.sizeBytes >= 1024 * 1024
+            ? `${(file.sizeBytes / (1024 * 1024)).toFixed(1)} MB`
+            : `${Math.max(1, Math.round(file.sizeBytes / 1024))} KB`;
+
+    return file.pageCount === null
+        ? size
+        : `${file.pageCount} ${file.pageCount === 1 ? 'page' : 'pages'}, ${size}`;
 }
 
 BookmarkShow.layout = {

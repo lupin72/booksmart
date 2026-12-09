@@ -1,9 +1,16 @@
 <?php
 
+use App\Http\Controllers\Settings\ApiTokenController;
 use App\Http\Controllers\Settings\InvitationController;
 use App\Http\Controllers\Settings\ProfileController;
+use App\Http\Controllers\Settings\ProviderCredentialsController;
+use App\Http\Controllers\Settings\QuickCaptureSettingsController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\TemplateController;
+use App\Http\Controllers\Settings\UsageController;
+use App\Http\Controllers\Settings\WorkspaceController;
 use App\Http\Controllers\Settings\WorkspaceMembersController;
+use Booksmart\Contracts\ContentType;
 use Illuminate\Auth\Middleware\RequirePassword;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +33,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
+
+    Route::get('settings/quick-capture', QuickCaptureSettingsController::class)->name('quick-capture-settings.show');
+
+    Route::get('settings/api-tokens', [ApiTokenController::class, 'index'])->name('api-tokens.index');
+    Route::post('settings/api-tokens', [ApiTokenController::class, 'store'])->name('api-tokens.store');
+    Route::delete('settings/api-tokens/{token}', [ApiTokenController::class, 'destroy'])->name('api-tokens.destroy');
 });
 
 // Owner-only settings of the current Workspace. Every route here is listed in
@@ -37,6 +50,24 @@ Route::middleware(['auth', 'verified', 'owner'])->group(function () {
 
     Route::post('settings/invitations', [InvitationController::class, 'store'])->name('invitations.store');
     Route::delete('settings/invitations/{invitation}', [InvitationController::class, 'destroy'])->name('invitations.destroy');
+
+    Route::get('settings/templates', [TemplateController::class, 'index'])->name('templates.index');
+    Route::put('settings/templates/{contentType}', [TemplateController::class, 'update'])
+        ->whereIn('contentType', array_column(ContentType::cases(), 'value'))
+        ->name('templates.update');
+    Route::post('settings/templates/reprocess', [TemplateController::class, 'reprocess'])->name('templates.reprocess');
+    Route::put('settings/workspace-language', [TemplateController::class, 'updateLanguage'])->name('workspace-language.update');
+    Route::get('settings/provider-credentials', [ProviderCredentialsController::class, 'index'])->name('provider-credentials.index');
+    Route::put('settings/provider-credentials/{provider}', [ProviderCredentialsController::class, 'update'])->name('provider-credentials.update');
+    Route::delete('settings/provider-credentials/{provider}', [ProviderCredentialsController::class, 'destroy'])->name('provider-credentials.destroy');
+
+    Route::get('settings/usage', [UsageController::class, 'index'])->name('usage.index');
+
+    Route::get('settings/workspace', [WorkspaceController::class, 'edit'])->name('workspace.edit');
+    Route::delete('settings/workspace', [WorkspaceController::class, 'destroy'])->name('workspace.destroy');
+    Route::post('settings/workspace/export', [WorkspaceController::class, 'export'])
+        ->middleware('throttle:3,10')
+        ->name('workspace.export');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

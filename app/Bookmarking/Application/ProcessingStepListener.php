@@ -4,13 +4,17 @@ namespace App\Bookmarking\Application;
 
 use App\Bookmarking\Domain\ProcessingStep;
 use Booksmart\Contracts\Events\BookmarkEvent;
+use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Throwable;
 
 /**
  * A Processing step: an idempotent queued listener of the event that
  * finishes the previous step (ADR-0005). Register it in its context's
- * service provider, e.g. `Event::listen(ContentExtracted::class, EnrichBookmark::class)`.
+ * service provider together with BookmarkProcessingResumed, which starts it
+ * again on Retry or Reprocess, e.g.
+ * `Event::listen([ContentExtracted::class, BookmarkProcessingResumed::class], EnrichBookmark::class)`.
+ * A BookmarkProcessingResumed for another step is ignored.
  *
  * The listener does nothing unless its step is due, so a duplicate or late
  * delivery is harmless. `perform()` does the work and calls the matching
@@ -29,6 +33,10 @@ abstract class ProcessingStepListener implements ShouldQueue
 
     public function handle(BookmarkEvent $event): void
     {
+        if ($event instanceof BookmarkProcessingResumed && $event->step !== $this->step()->value) {
+            return;
+        }
+
         $steps = app(ProcessingSteps::class);
         $bookmark = $steps->begin($event->bookmarkId, $this->step());
 
@@ -37,7 +45,7 @@ abstract class ProcessingStepListener implements ShouldQueue
         }
 
         try {
-            $this->perform($bookmark, $steps);
+            ProcessingScope::run($bookmark->workspaceId, $bookmark->id, $this->step()->value, fn () => $this->perform($bookmark, $steps));
         } catch (ProcessingStepFailed $e) {
             $steps->fail($bookmark->id, $this->step(), $e->getMessage());
         }

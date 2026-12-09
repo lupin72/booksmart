@@ -17,7 +17,7 @@ return [
     'default_for_images' => 'gemini',
     'default_for_audio' => 'openai',
     'default_for_transcription' => 'openai',
-    'default_for_embeddings' => 'openai',
+    'default_for_embeddings' => env('AI_DEFAULT_FOR_EMBEDDINGS', 'openai'),
     'default_for_reranking' => 'cohere',
     'default_for_classification' => 'typesafe',
 
@@ -85,6 +85,13 @@ return [
             ],
         ],
 
+        // The Instance Admin's Claude subscription through the Claude Code CLI
+        // (beyondcode/laravel-ai-sdk-claude; token and model in config/claude-code.php).
+        // Self-hosted only: refused at boot on the SaaS (ADR-0003).
+        'claude-code' => [
+            'driver' => 'claude-code',
+        ],
+
         'cohere' => [
             'driver' => 'cohere',
             'key' => env('COHERE_API_KEY'),
@@ -131,6 +138,11 @@ return [
             'driver' => 'ollama',
             'key' => env('OLLAMA_API_KEY', ''),
             'url' => env('OLLAMA_URL', 'http://localhost:11434'),
+            'models' => [
+                'embeddings' => [
+                    'default' => env('OLLAMA_EMBEDDING_MODEL', 'nomic-embed-text'),
+                ],
+            ],
         ],
 
         'openai' => [

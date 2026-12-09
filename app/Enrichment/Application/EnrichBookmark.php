@@ -8,16 +8,18 @@ use App\Bookmarking\Application\ProcessingStepListener;
 use App\Bookmarking\Application\ProcessingSteps;
 use App\Bookmarking\Domain\ProcessingStep;
 use App\Bookmarking\Read\WorkspaceTags;
+use App\Enrichment\Domain\CustomField;
 use App\Enrichment\Domain\Digest;
 use App\Enrichment\Domain\DigestPrompt;
 use App\Enrichment\Domain\Templates;
 use App\Enrichment\Infrastructure\Ai\DigestAgent;
 use App\Enrichment\Infrastructure\DigestStore;
+use App\Identity\Domain\WorkspaceId;
 use App\Ingestion\Read\Contents;
+use App\Ingestion\Read\Recordings;
 use Booksmart\Contracts\ContentType;
 use Booksmart\Contracts\Guardrails\DigestDraft;
 use Booksmart\Contracts\Guardrails\GuardrailContext;
-use Illuminate\Contracts\Config\Repository as Config;
 use InvalidArgumentException;
 
 /**
@@ -36,7 +38,9 @@ final class EnrichBookmark extends ProcessingStepListener
         private readonly Templates $templates,
         private readonly WorkspaceTags $tags,
         private readonly DigestStore $digests,
-        private readonly Config $config,
+        private readonly EnrichmentModel $model,
+        private readonly PartSummaries $partSummaries,
+        private readonly Recordings $recordings,
         private readonly Guardrails $guardrails,
     ) {}
 
@@ -52,8 +56,9 @@ final class EnrichBookmark extends ProcessingStepListener
 
         $template = $this->templates->current($bookmark->workspaceId, $bookmark->contentType ?? ContentType::Article);
         $language = $this->templates->workspaceLanguage($bookmark->workspaceId);
-        $context = new GuardrailContext($bookmark->id, $bookmark->workspaceId, $bookmark->url, $language, $bookmark->language);
 
+        $workspaceId = WorkspaceId::fromString($bookmark->workspaceId);
+        $context = new GuardrailContext($bookmark->id, $bookmark->workspaceId, $bookmark->url, $language, $bookmark->language);
         $screened = $this->guardrails->screenContent($content, $context);
 
         $prompt = new DigestPrompt(
@@ -62,12 +67,18 @@ final class EnrichBookmark extends ProcessingStepListener
             workspaceTags: $this->tags->of($bookmark->workspaceId),
             title: $bookmark->title ?? $bookmark->url,
             url: $bookmark->url,
-            content: mb_substr($screened->content, 0, $this->config->integer('booksmart.enrichment.max_content_characters')),
+            content: $this->partSummaries->condense($workspaceId, $screened->content, $language, $bookmark->title ?? $bookmark->url, $bookmark->url),
         );
 
-        [$digest, $review] = $this->writeDigest($prompt, $screened->content, $context);
+        [$digest, $review] = $this->writeDigest($workspaceId, new DigestAgent($prompt->instructions(), $template->customFields), $prompt, $template->customFields, $screened->content, $context);
 
-        $this->digests->put($bookmark->workspaceId, $bookmark->id, $digest, $language, $template->version);
+        $seconds = $this->recordings->durationSeconds($bookmark->workspaceId, $bookmark->id);
+
+        if ($seconds !== null) {
+            $digest = $digest->withEstimatedMinutes((int) ceil($seconds / 60));
+        }
+
+        $this->digests->put($bookmark->workspaceId, $bookmark->id, $digest, $language, $template);
 
         $steps->completeEnrichment(
             $bookmark->id,
@@ -81,16 +92,13 @@ final class EnrichBookmark extends ProcessingStepListener
      * Ask the model for the Digest and run the output Guardrails on it. A
      * Digest they find invalid is asked for once more, then the step Fails.
      *
+     * @param  list<CustomField>  $customFields
      * @return array{Digest, DigestReview}
      */
-    private function writeDigest(DigestPrompt $prompt, string $content, GuardrailContext $context): array
+    private function writeDigest(WorkspaceId $workspaceId, DigestAgent $agent, DigestPrompt $prompt, array $customFields, string $content, GuardrailContext $context): array
     {
         for ($attempt = 1; $attempt <= self::DIGEST_ATTEMPTS; $attempt++) {
-            $output = new DigestAgent($prompt->instructions())->prompt(
-                $prompt->message(),
-                provider: $this->configured('booksmart.enrichment.provider'),
-                model: $this->configured('booksmart.enrichment.model'),
-            )->toArray();
+            $output = $this->model->prompt($workspaceId, $agent, $prompt->message())->toArray();
 
             $review = $this->guardrails->reviewDigest(new DigestDraft($output), $content, $context);
 
@@ -99,7 +107,7 @@ final class EnrichBookmark extends ProcessingStepListener
             }
 
             try {
-                return [Digest::fromModelOutput($output), $review];
+                return [Digest::fromModelOutput($output, $customFields), $review];
             } catch (InvalidArgumentException) {
                 continue;
             }
@@ -114,15 +122,5 @@ final class EnrichBookmark extends ProcessingStepListener
     private static function flagReason(array $reasons): ?string
     {
         return $reasons === [] ? null : implode(' ', array_unique($reasons));
-    }
-
-    /**
-     * A configured name, or null (the config/ai.php default) when it is unset or empty.
-     */
-    private function configured(string $key): ?string
-    {
-        $value = $this->config->get($key);
-
-        return is_string($value) && $value !== '' ? $value : null;
     }
 }

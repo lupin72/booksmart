@@ -4,8 +4,11 @@ namespace App\Enrichment;
 
 use App\Enrichment\Application\EnrichBookmark;
 use App\Enrichment\Application\Guardrails;
+use App\Enrichment\Application\RecordUsage;
+use App\Enrichment\Application\UnlinkDeletedBookmarkUsage;
 use App\Enrichment\Domain\Templates;
-use App\Enrichment\Infrastructure\DefaultTemplates;
+use App\Enrichment\Infrastructure\Ai\ClaudeSubscriptionPolicy;
+use App\Enrichment\Infrastructure\DatabaseTemplates;
 use App\Enrichment\Infrastructure\Guardrails\DigestSchema;
 use App\Enrichment\Infrastructure\Guardrails\ExpectedLanguage;
 use App\Enrichment\Infrastructure\Guardrails\ExpectedLength;
@@ -13,12 +16,17 @@ use App\Enrichment\Infrastructure\Guardrails\FlagInjectionPatterns;
 use App\Enrichment\Infrastructure\Guardrails\NoInstructionsAbsentFromContent;
 use App\Enrichment\Infrastructure\Guardrails\NoUrlsAbsentFromContent;
 use App\Enrichment\Infrastructure\Guardrails\StripHiddenText;
+use Booksmart\Contracts\Events\BookmarkDeleted;
+use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Booksmart\Contracts\Events\ContentExtracted;
 use Booksmart\Contracts\Guardrails\InputGuardrail;
 use Booksmart\Contracts\Guardrails\OutputGuardrail;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Ai\Events\AgentPrompted;
+use Laravel\Ai\Events\EmbeddingsGenerated;
+use Laravel\Ai\Events\TranscriptionGenerated;
 use LogicException;
 
 /**
@@ -32,7 +40,7 @@ class EnrichmentServiceProvider extends ServiceProvider
      * @var array<class-string, class-string>
      */
     public array $bindings = [
-        Templates::class => DefaultTemplates::class,
+        Templates::class => DatabaseTemplates::class,
     ];
 
     public function register(): void
@@ -52,9 +60,13 @@ class EnrichmentServiceProvider extends ServiceProvider
         ));
     }
 
-    public function boot(): void
+    public function boot(ClaudeSubscriptionPolicy $subscription): void
     {
-        Event::listen(ContentExtracted::class, EnrichBookmark::class);
+        $subscription->ensureAllowed();
+
+        Event::listen([ContentExtracted::class, BookmarkProcessingResumed::class], EnrichBookmark::class);
+        Event::listen([AgentPrompted::class, EmbeddingsGenerated::class, TranscriptionGenerated::class], RecordUsage::class);
+        Event::listen(BookmarkDeleted::class, UnlinkDeletedBookmarkUsage::class);
     }
 
     /**

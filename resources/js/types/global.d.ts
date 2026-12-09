@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { Broadcasting } from '@/types/broadcasting';
 import type { WorkspaceSummary } from '@/types/workspace';
 
 declare module 'react' {
@@ -16,6 +17,7 @@ declare module '@inertiajs/core' {
             canRegister: boolean;
             workspaces: WorkspaceSummary[];
             currentWorkspace: WorkspaceSummary | null;
+            broadcasting: Broadcasting | null;
             [key: string]: unknown;
         };
     }

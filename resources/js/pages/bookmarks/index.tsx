@@ -1,26 +1,43 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import BookmarkController from '@/actions/App/Http/Controllers/BookmarkController';
+import { BookmarkFilters } from '@/components/bookmark-filters';
+import { BookmarkMarks } from '@/components/bookmark-marks';
 import { FlaggedBadge } from '@/components/flagged-badge';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
-import {
-    isProcessing,
-    ProcessingBadge,
-    useProcessingPoll,
-} from '@/components/processing-badge';
+import { isProcessing, ProcessingBadge } from '@/components/processing-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useProcessingUpdates } from '@/hooks/use-processing-updates';
 import { index, show } from '@/routes/bookmarks';
-import type { BookmarkListItem } from '@/types';
+import type {
+    BookmarkFilterChoices,
+    BookmarkFilters as Filters,
+    BookmarkListItem,
+} from '@/types';
 
 export default function BookmarksIndex({
     bookmarks,
+    filters,
+    filterChoices,
 }: {
     bookmarks: BookmarkListItem[];
+    filters: Filters;
+    filterChoices: BookmarkFilterChoices;
 }) {
-    useProcessingPoll(
+    // A Quick Capture (bookmarklet, share sheet) without a web address lands here with its error.
+    const quickCaptureError = usePage().props.errors.url;
+
+    const filtered =
+        filters.tag !== null ||
+        filters.type !== null ||
+        filters.favourite ||
+        filters.read !== null ||
+        filters.state !== null;
+
+    useProcessingUpdates(
         bookmarks.some((bookmark) => isProcessing(bookmark.processing)),
         ['bookmarks'],
     );
@@ -55,7 +72,9 @@ export default function BookmarksIndex({
                                     autoComplete="off"
                                     required
                                 />
-                                <InputError message={errors.url} />
+                                <InputError
+                                    message={errors.url ?? quickCaptureError}
+                                />
                             </div>
                             <Button type="submit" disabled={processing}>
                                 Capture
@@ -64,17 +83,25 @@ export default function BookmarksIndex({
                     )}
                 </Form>
 
+                <BookmarkFilters filters={filters} choices={filterChoices} />
+
                 {bookmarks.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                        No Bookmarks yet.
+                        {filtered
+                            ? 'No Bookmarks match these filters.'
+                            : 'No Bookmarks yet.'}
                     </p>
                 ) : (
                     <ul className="divide-y rounded-xl border">
                         {bookmarks.map((bookmark) => (
-                            <li key={bookmark.id}>
+                            <li
+                                key={bookmark.id}
+                                className="flex items-start hover:bg-accent/50"
+                                data-bookmark={bookmark.id}
+                            >
                                 <Link
                                     href={show(bookmark.id)}
-                                    className="flex items-start gap-4 p-4 hover:bg-accent/50"
+                                    className="flex min-w-0 flex-1 items-start gap-4 p-4"
                                 >
                                     {bookmark.imageUrl && (
                                         <img
@@ -102,6 +129,15 @@ export default function BookmarksIndex({
                                         <p className="truncate text-sm text-muted-foreground">
                                             {bookmark.url}
                                         </p>
+                                        {bookmark.processing.state ===
+                                            'failed' && (
+                                            <p className="text-sm text-destructive">
+                                                {
+                                                    bookmark.processing
+                                                        .failureReason
+                                                }
+                                            </p>
+                                        )}
                                         {bookmark.flagReason && (
                                             <p className="text-sm text-amber-700 dark:text-amber-400">
                                                 {bookmark.flagReason}
@@ -121,6 +157,13 @@ export default function BookmarksIndex({
                                         )}
                                     </div>
                                 </Link>
+                                <div className="p-3">
+                                    <BookmarkMarks
+                                        bookmarkId={bookmark.id}
+                                        favourite={bookmark.favourite}
+                                        read={bookmark.read}
+                                    />
+                                </div>
                             </li>
                         ))}
                     </ul>

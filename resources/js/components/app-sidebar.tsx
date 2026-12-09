@@ -1,5 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { Bookmark, BookOpen, FolderGit2, LayoutGrid } from 'lucide-react';
+import {
+    Bookmark,
+    BookOpen,
+    FolderGit2,
+    LayoutGrid,
+    Search,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -14,7 +20,7 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { WorkspaceSwitcher } from '@/components/workspace-switcher';
-import { dashboard } from '@/routes';
+import { dashboard, search } from '@/routes';
 import { index as bookmarks } from '@/routes/bookmarks';
 import type { NavItem } from '@/types';
 
@@ -28,6 +34,11 @@ const mainNavItems: NavItem[] = [
         title: 'Bookmarks',
         href: bookmarks(),
         icon: Bookmark,
+    },
+    {
+        title: 'Search',
+        href: search(),
+        icon: Search,
     },
 ];
 

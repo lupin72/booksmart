@@ -2,18 +2,34 @@
 
 namespace App\Ingestion;
 
+use App\Bookmarking\Application\WaitingBookmarkLetIn;
+use App\Identity\Application\WorkspaceDeleting;
 use App\Ingestion\Application\ContentExtractors;
 use App\Ingestion\Application\ExtractContent;
+use App\Ingestion\Application\ForgetDeletedBookmark;
+use App\Ingestion\Application\ForgetWorkspaceFiles;
+use App\Ingestion\Application\Transcription\TranscriptReady;
+use App\Ingestion\Infrastructure\AiTranscriber;
 use App\Ingestion\Infrastructure\Extractors\ArticleExtractor;
+use App\Ingestion\Infrastructure\Extractors\MediaExtractor;
+use App\Ingestion\Infrastructure\Extractors\PdfExtractor;
 use App\Ingestion\Infrastructure\Http\DnsHostResolver;
 use App\Ingestion\Infrastructure\Http\HostResolver;
 use App\Ingestion\Infrastructure\Http\SsrfGuardedHttpClient;
+use App\Ingestion\Infrastructure\OriginalFiles;
+use App\Ingestion\Infrastructure\Pdf\Poppler;
 use Booksmart\Contracts\Events\BookmarkCaptured;
+use Booksmart\Contracts\Events\BookmarkDeleted;
+use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Booksmart\Contracts\Http\GuardedHttpClient;
 use Booksmart\Contracts\Ingestion\ContentExtractor;
+use Booksmart\Contracts\Ingestion\Transcriber;
 use Illuminate\Contracts\Config\Repository as Config;
+use Illuminate\Contracts\Filesystem\Factory as Filesystems;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\Client\Factory as Http;
+use Illuminate\Process\Factory as Process;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use LogicException;
@@ -30,6 +46,7 @@ class IngestionServiceProvider extends ServiceProvider
      */
     public array $bindings = [
         HostResolver::class => DnsHostResolver::class,
+        Transcriber::class => AiTranscriber::class,
     ];
 
     public function register(): void
@@ -46,7 +63,7 @@ class IngestionServiceProvider extends ServiceProvider
             ]);
         });
 
-        $this->app->tag([ArticleExtractor::class], ContentExtractor::class);
+        $this->app->tag([ArticleExtractor::class, MediaExtractor::class], ContentExtractor::class);
 
         $this->app->bind(ContentExtractors::class, function (Application $app) {
             $extractors = [];
@@ -61,10 +78,39 @@ class IngestionServiceProvider extends ServiceProvider
 
             return new ContentExtractors($extractors);
         });
+
+        $this->registerPdfExtraction();
+    }
+
+    private function registerPdfExtraction(): void
+    {
+        $this->app->bind(Poppler::class, fn (Application $app) => new Poppler(
+            $app->make(Process::class),
+            $app->make(Config::class)->integer('booksmart.pdf.timeout'),
+            $app->make(Config::class)->integer('booksmart.pdf.max_pages'),
+        ));
+
+        $this->app->bind(OriginalFiles::class, fn (Application $app) => new OriginalFiles(
+            $app->make(ConnectionInterface::class),
+            $app->make(Filesystems::class),
+            $app->make(Config::class)->string('booksmart.pdf.disk'),
+        ));
+
+        $this->app->bind(PdfExtractor::class, fn (Application $app) => new PdfExtractor(
+            $app->make(GuardedHttpClient::class),
+            $app->make(Poppler::class),
+            $app->make(OriginalFiles::class),
+            $app->make(Config::class)->integer('booksmart.pdf.max_bytes'),
+        ));
+
+        $this->app->tag([PdfExtractor::class], ContentExtractor::class);
     }
 
     public function boot(): void
     {
-        Event::listen(BookmarkCaptured::class, ExtractContent::class);
+        Event::listen([BookmarkCaptured::class, BookmarkProcessingResumed::class, WaitingBookmarkLetIn::class], ExtractContent::class);
+        Event::listen(TranscriptReady::class, ExtractContent::class);
+        Event::listen(BookmarkDeleted::class, ForgetDeletedBookmark::class);
+        Event::listen(WorkspaceDeleting::class, ForgetWorkspaceFiles::class);
     }
 }

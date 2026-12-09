@@ -10,4 +10,9 @@ final class InvalidProcessingTransition extends LogicException
     {
         return new self("Cannot {$action} the {$step->value} step of a Bookmark that is {$from->value}.");
     }
+
+    public static function cannotFrom(string $action, ProcessingState $from): self
+    {
+        return new self("Cannot {$action} a Bookmark that is {$from->value}.");
+    }
 }

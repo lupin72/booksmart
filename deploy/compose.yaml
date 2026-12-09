@@ -1,0 +1,179 @@
+# Booksmart for self-hosting: `docker compose up -d` in this directory.
+# Configuration lives in deploy/.env (copy .env.example); see docs/self-hosting.md.
+# Development uses Sail and the compose.yaml at the repository root instead.
+name: '${COMPOSE_PROJECT_NAME:-booksmart}'
+
+x-booksmart: &booksmart
+    image: '${BOOKSMART_IMAGE:-ghcr.io/lupin72/booksmart}:${BOOKSMART_VERSION:-latest}'
+    # Used when the image cannot be pulled, or with `docker compose build`.
+    build:
+        context: ..
+        dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+        - path: .env
+          required: false
+    environment:
+        APP_NAME: '${APP_NAME:-Booksmart}'
+        APP_ENV: '${APP_ENV:-production}'
+        APP_DEBUG: '${APP_DEBUG:-false}'
+        APP_URL: '${APP_URL:-http://localhost:8000}'
+        BOOKSMART_EDITION: self-hosted
+        LOG_CHANNEL: '${LOG_CHANNEL:-stderr}'
+        DB_CONNECTION: pgsql
+        DB_HOST: pgsql
+        DB_PORT: 5432
+        DB_DATABASE: '${DB_DATABASE:-booksmart}'
+        DB_USERNAME: '${DB_USERNAME:-booksmart}'
+        DB_PASSWORD: '${DB_PASSWORD:-booksmart}'
+        REDIS_CLIENT: phpredis
+        REDIS_HOST: redis
+        REDIS_PORT: 6379
+        REDIS_PASSWORD: '${REDIS_PASSWORD:-null}'
+        QUEUE_CONNECTION: redis
+        # Live Processing progress: Laravel sends to the reverb service inside
+        # the network; browsers connect to REVERB_BROWSER_* (host defaults to
+        # the page's host, port to the published REVERB_PORT).
+        BROADCAST_CONNECTION: '${BROADCAST_CONNECTION:-reverb}'
+        REVERB_APP_ID: '${REVERB_APP_ID:-booksmart}'
+        REVERB_APP_KEY: '${REVERB_APP_KEY:-booksmart}'
+        REVERB_APP_SECRET: '${REVERB_APP_SECRET:-}'
+        REVERB_HOST: reverb
+        REVERB_PORT: 8080
+        REVERB_SCHEME: http
+        REVERB_SERVER_PORT: 8080
+        REVERB_BROWSER_HOST: '${REVERB_BROWSER_HOST:-}'
+        REVERB_BROWSER_PORT: '${REVERB_BROWSER_PORT:-${REVERB_PORT:-8080}}'
+        REVERB_BROWSER_SCHEME: '${REVERB_BROWSER_SCHEME:-http}'
+        CACHE_STORE: '${CACHE_STORE:-redis}'
+        SESSION_DRIVER: '${SESSION_DRIVER:-database}'
+        MAIL_MAILER: '${MAIL_MAILER:-log}'
+        OLLAMA_URL: '${OLLAMA_URL:-http://ollama:11434}'
+        # Every worker that transcribes must see the same media directory:
+        # it is inside the shared storage volume.
+        BOOKSMART_MEDIA_PATH: /app/storage/app/private/media
+    volumes:
+        - 'storage:/app/storage'
+    networks:
+        - booksmart
+    # The base image checks the web server; only the app service runs one.
+    healthcheck:
+        disable: true
+
+services:
+    app:
+        <<: *booksmart
+        command: ['app']
+        ports:
+            - '${APP_PORT:-8000}:8080'
+        depends_on:
+            pgsql:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        healthcheck:
+            test: ['CMD', 'curl', '-fsS', 'http://localhost:8080/up']
+            interval: 10s
+            timeout: 5s
+            retries: 3
+            start_period: 120s
+
+    horizon:
+        <<: *booksmart
+        command: ['horizon']
+        # Long downloads and transcriptions finish (or are released) before the container stops.
+        stop_grace_period: 120s
+        depends_on:
+            app:
+                condition: service_healthy
+
+    scheduler:
+        <<: *booksmart
+        command: ['scheduler']
+        depends_on:
+            app:
+                condition: service_healthy
+
+    reverb:
+        <<: *booksmart
+        command: ['reverb']
+        ports:
+            - '${REVERB_PORT:-8080}:8080'
+        depends_on:
+            app:
+                condition: service_healthy
+
+    pgsql:
+        image: 'pgvector/pgvector:pg18'
+        restart: unless-stopped
+        environment:
+            POSTGRES_DB: '${DB_DATABASE:-booksmart}'
+            POSTGRES_USER: '${DB_USERNAME:-booksmart}'
+            POSTGRES_PASSWORD: '${DB_PASSWORD:-booksmart}'
+        volumes:
+            - 'pgsql:/var/lib/postgresql'
+        networks:
+            - booksmart
+        healthcheck:
+            test:
+                [
+                    'CMD-SHELL',
+                    'pg_isready -q -d "$${POSTGRES_DB}" -U "$${POSTGRES_USER}"',
+                ]
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+    redis:
+        image: 'redis:7-alpine'
+        restart: unless-stopped
+        command: ['redis-server', '--appendonly', 'yes']
+        volumes:
+            - 'redis:/data'
+        networks:
+            - booksmart
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+    # Opt-in: `docker compose --profile ollama up -d` (or COMPOSE_PROFILES=ollama in .env)
+    # runs embeddings locally. Set AI_DEFAULT_FOR_EMBEDDINGS=ollama to use it.
+    ollama:
+        image: 'ollama/ollama:${OLLAMA_VERSION:-latest}'
+        profiles: ['ollama']
+        restart: unless-stopped
+        volumes:
+            - 'ollama:/root/.ollama'
+        networks:
+            - booksmart
+        healthcheck:
+            test: ['CMD', 'ollama', 'list']
+            interval: 5s
+            timeout: 5s
+            retries: 20
+
+    # Downloads the embedding model into the ollama volume, then exits.
+    ollama-models:
+        image: 'ollama/ollama:${OLLAMA_VERSION:-latest}'
+        profiles: ['ollama']
+        entrypoint:
+            ['ollama', 'pull', '${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}']
+        environment:
+            OLLAMA_HOST: 'http://ollama:11434'
+        networks:
+            - booksmart
+        depends_on:
+            ollama:
+                condition: service_healthy
+
+networks:
+    booksmart:
+        driver: bridge
+
+volumes:
+    storage:
+    pgsql:
+    redis:
+    ollama:

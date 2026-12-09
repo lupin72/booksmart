@@ -34,10 +34,13 @@ final readonly class DigestPrompt
             ? 'The Workspace has no tags yet.'
             : 'Prefer these tags, already used in the Workspace, whenever they fit: '.implode(', ', $this->workspaceTags).'.';
 
+        $customFields = $this->customFieldsInstructions();
+
         return <<<TXT
             You write the Digest of a page saved in Booksmart: a summary, key points, 3 to 7 suggested tags, its Content Type and the estimated reading or listening time in minutes.
 
             {$this->template->instructions}
+            {$customFields}
 
             Workspace Language: write the summary, the key points and the tags in {$language}, whatever the language of the page.
 
@@ -47,6 +50,22 @@ final readonly class DigestPrompt
             TXT;
     }
 
+    private function customFieldsInstructions(): string
+    {
+        if ($this->template->customFields === []) {
+            return '';
+        }
+
+        $lines = array_map(function (CustomField $field) {
+            $kind = $field->type === CustomFieldType::List ? 'a list of short items' : 'a short text';
+            $description = $field->description === '' ? '' : " {$field->description}";
+
+            return "- \"{$field->key}\" ({$field->name}, {$kind}).{$description}";
+        }, $this->template->customFields);
+
+        return "\nAlso fill in these custom fields, under \"custom_fields\", in the Workspace Language:\n".implode("\n", $lines)."\n";
+    }
+
     public function message(): string
     {
         $data = "Title: {$this->title}\nURL: {$this->url}\n\n{$this->content}";
@@ -54,7 +73,10 @@ final readonly class DigestPrompt
         return "<content>\n".self::neutraliseDelimiters($data)."\n</content>";
     }
 
-    private static function neutraliseDelimiters(string $text): string
+    /**
+     * The text with every <content> or </content> tag in it made harmless.
+     */
+    public static function neutraliseDelimiters(string $text): string
     {
         return (string) preg_replace('#<(/?)\s*content\s*>#i', '‹$1content›', $text);
     }

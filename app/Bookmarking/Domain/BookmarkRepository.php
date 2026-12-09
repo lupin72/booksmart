@@ -16,4 +16,9 @@ interface BookmarkRepository
      * @throws DuplicateCanonicalUrl when another Bookmark of the Workspace has the same Canonical URL
      */
     public function save(Bookmark $bookmark): void;
+
+    /**
+     * Remove the Bookmark and everything stored with it (hard delete).
+     */
+    public function delete(Bookmark $bookmark): void;
 }

@@ -4,10 +4,15 @@ namespace App\Bookmarking\Domain;
 
 use App\Identity\Domain\WorkspaceId;
 use Booksmart\Contracts\Events\BookmarkCaptured;
+use Booksmart\Contracts\Events\BookmarkDeleted;
 use Booksmart\Contracts\Events\BookmarkEnriched;
 use Booksmart\Contracts\Events\BookmarkEvent;
+use Booksmart\Contracts\Events\BookmarkIndexed;
+use Booksmart\Contracts\Events\BookmarkNoteEdited;
 use Booksmart\Contracts\Events\BookmarkProcessingFailed;
+use Booksmart\Contracts\Events\BookmarkProcessingResumed;
 use Booksmart\Contracts\Events\ContentExtracted;
+use InvalidArgumentException;
 
 /**
  * The Bookmark aggregate (ADR-0005): a URL saved in one Workspace and its
@@ -16,6 +21,10 @@ use Booksmart\Contracts\Events\ContentExtracted;
  * Every change that other contexts or Plugins react to is recorded as a public
  * domain event from `booksmart/contracts`; the use case that saves the
  * Bookmark dispatches them with `releaseEvents()`.
+ *
+ * Tags: a User Tag is one a Member added or confirmed; a Suggested Tag comes
+ * from Enrichment. Enrichment replaces the Suggested Tags but never touches
+ * the User Tags, and never suggests again a tag the Member removed.
  */
 final class Bookmark
 {
@@ -24,6 +33,8 @@ final class Bookmark
 
     /**
      * @param  list<string>  $suggestedTags
+     * @param  list<string>  $userTags
+     * @param  list<string>  $removedTags
      */
     private function __construct(
         public readonly BookmarkId $id,
@@ -34,6 +45,11 @@ final class Bookmark
         private ?BookmarkMetadata $metadata = null,
         private array $suggestedTags = [],
         private ?int $digestTemplateVersion = null,
+        private array $userTags = [],
+        private array $removedTags = [],
+        private bool $favourite = false,
+        private bool $read = false,
+        private ?string $note = null,
         private ?string $flagReason = null,
     ) {}
 
@@ -53,6 +69,8 @@ final class Bookmark
      * Rebuild a Bookmark from storage. Only repositories call this.
      *
      * @param  list<string>  $suggestedTags
+     * @param  list<string>  $userTags
+     * @param  list<string>  $removedTags
      */
     public static function reconstitute(
         BookmarkId $id,
@@ -63,9 +81,14 @@ final class Bookmark
         ?BookmarkMetadata $metadata,
         array $suggestedTags,
         ?int $digestTemplateVersion,
+        array $userTags = [],
+        array $removedTags = [],
+        bool $favourite = false,
+        bool $read = false,
+        ?string $note = null,
         ?string $flagReason = null,
     ): self {
-        return new self($id, $workspaceId, $url, $canonicalUrl, $processing, $metadata, $suggestedTags, $digestTemplateVersion, $flagReason);
+        return new self($id, $workspaceId, $url, $canonicalUrl, $processing, $metadata, $suggestedTags, $digestTemplateVersion, $userTags, $removedTags, $favourite, $read, $note, $flagReason);
     }
 
     public function processing(): Processing
@@ -84,6 +107,107 @@ final class Bookmark
     public function suggestedTags(): array
     {
         return $this->suggestedTags;
+    }
+
+    /**
+     * Tags a Member added or confirmed, in alphabetical order.
+     *
+     * @return list<string>
+     */
+    public function userTags(): array
+    {
+        return $this->userTags;
+    }
+
+    /**
+     * Tags a Member removed; Enrichment does not suggest them again.
+     *
+     * @return list<string>
+     */
+    public function removedTags(): array
+    {
+        return $this->removedTags;
+    }
+
+    /**
+     * Add a tag, or confirm a Suggested Tag: either way it becomes a User Tag.
+     *
+     * @throws InvalidArgumentException when the tag is blank
+     */
+    public function tag(string $tag): void
+    {
+        $tag = self::normaliseTag($tag) ?? throw new InvalidArgumentException('A tag cannot be blank.');
+
+        $this->suggestedTags = self::without($this->suggestedTags, [$tag]);
+        $this->removedTags = self::without($this->removedTags, [$tag]);
+        $this->userTags = self::sorted([...self::without($this->userTags, [$tag]), $tag]);
+    }
+
+    /**
+     * Remove a User Tag or a Suggested Tag. A removed tag is not suggested again.
+     */
+    public function untag(string $tag): void
+    {
+        $tag = self::normaliseTag($tag);
+
+        if ($tag === null) {
+            return;
+        }
+
+        $this->userTags = self::without($this->userTags, [$tag]);
+        $this->suggestedTags = self::without($this->suggestedTags, [$tag]);
+        $this->removedTags = self::sorted([...self::without($this->removedTags, [$tag]), $tag]);
+    }
+
+    public function isFavourite(): bool
+    {
+        return $this->favourite;
+    }
+
+    /**
+     * Mark or unmark the Bookmark as one of the Member's favourites.
+     */
+    public function markFavourite(bool $favourite = true): void
+    {
+        $this->favourite = $favourite;
+    }
+
+    public function isRead(): bool
+    {
+        return $this->read;
+    }
+
+    /**
+     * Mark the Bookmark as read, or back as unread (in the reading queue).
+     */
+    public function markRead(bool $read = true): void
+    {
+        $this->read = $read;
+    }
+
+    /**
+     * The Member's personal Note, or null when there is none.
+     */
+    public function note(): ?string
+    {
+        return $this->note;
+    }
+
+    /**
+     * Add, change or clear (blank text) the Note. Surrounding whitespace is
+     * dropped; nothing is recorded when the Note does not change.
+     */
+    public function editNote(?string $note): void
+    {
+        $note = trim((string) $note);
+        $note = $note === '' ? null : $note;
+
+        if ($note === $this->note) {
+            return;
+        }
+
+        $this->note = $note;
+        $this->record(new BookmarkNoteEdited($this->id->value, $this->workspaceId->value));
     }
 
     /**
@@ -111,7 +235,12 @@ final class Bookmark
 
     public function startStep(ProcessingStep $step): void
     {
+        $before = $this->processing->state;
         $this->processing = $this->processing->start($step);
+
+        if ($this->processing->state !== $before) {
+            $this->record(new ProcessingStepStarted($this->id->value, $this->workspaceId->value, $step->value));
+        }
     }
 
     public function completeExtraction(BookmarkMetadata $metadata): void
@@ -128,16 +257,63 @@ final class Bookmark
     public function completeEnrichment(array $suggestedTags, int $templateVersion, ?string $flagReason = null): void
     {
         $this->processing = $this->processing->complete(ProcessingStep::Enriching);
-        $this->suggestedTags = self::normaliseTags($suggestedTags);
+        $this->suggestedTags = self::without(self::normaliseTags($suggestedTags), [...$this->userTags, ...$this->removedTags]);
         $this->digestTemplateVersion = $templateVersion;
         $this->flagReason = $flagReason === null || trim($flagReason) === '' ? null : trim($flagReason);
         $this->record(new BookmarkEnriched($this->id->value, $this->workspaceId->value));
+    }
+
+    /**
+     * The Bookmark is indexed for Search: it is Ready.
+     */
+    public function completeIndexing(): void
+    {
+        $this->processing = $this->processing->complete(ProcessingStep::Indexing);
+        $this->record(new BookmarkIndexed($this->id->value, $this->workspaceId->value));
     }
 
     public function failStep(ProcessingStep $step, string $reason): void
     {
         $this->processing = $this->processing->fail($step, $reason);
         $this->record(new BookmarkProcessingFailed($this->id->value, $this->workspaceId->value, $step->value, $reason));
+    }
+
+    /**
+     * Retry: run again the step that failed, keeping what earlier steps did.
+     *
+     * @throws InvalidProcessingTransition when the Bookmark is not Failed
+     */
+    public function retry(): void
+    {
+        $step = $this->processing->failedStep;
+        $this->processing = $this->processing->retry();
+
+        assert($step !== null);
+        $this->record(new BookmarkProcessingResumed($this->id->value, $this->workspaceId->value, $step->value, reprocess: false));
+    }
+
+    /**
+     * Reprocess: run Processing again from Extraction. User Tags are kept;
+     * the Flagged mark is cleared, as the Guardrails run again on the new
+     * Enrichment.
+     *
+     * @throws InvalidProcessingTransition when the Bookmark is still being processed
+     */
+    public function reprocess(): void
+    {
+        $this->processing = $this->processing->reprocess();
+        $this->flagReason = null;
+        $this->record(new BookmarkProcessingResumed($this->id->value, $this->workspaceId->value, ProcessingStep::first()->value, reprocess: true));
+    }
+
+    /**
+     * Delete the Bookmark for good, whatever its Processing state. Its
+     * repository removes it; every context removes what it keeps about it on
+     * BookmarkDeleted.
+     */
+    public function delete(): void
+    {
+        $this->record(new BookmarkDeleted($this->id->value, $this->workspaceId->value));
     }
 
     /**
@@ -166,13 +342,41 @@ final class Bookmark
         $normalised = [];
 
         foreach ($tags as $tag) {
-            $tag = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $tag)));
+            $tag = self::normaliseTag($tag);
 
-            if ($tag !== '' && ! in_array($tag, $normalised, true)) {
+            if ($tag !== null && ! in_array($tag, $normalised, true)) {
                 $normalised[] = $tag;
             }
         }
 
         return $normalised;
+    }
+
+    private static function normaliseTag(string $tag): ?string
+    {
+        $tag = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $tag)));
+
+        return $tag === '' ? null : $tag;
+    }
+
+    /**
+     * @param  list<string>  $tags
+     * @param  list<string>  $excluded
+     * @return list<string>
+     */
+    private static function without(array $tags, array $excluded): array
+    {
+        return array_values(array_filter($tags, fn (string $tag) => ! in_array($tag, $excluded, true)));
+    }
+
+    /**
+     * @param  list<string>  $tags
+     * @return list<string>
+     */
+    private static function sorted(array $tags): array
+    {
+        sort($tags);
+
+        return $tags;
     }
 }

@@ -28,6 +28,10 @@ _Avoid_: Invite code, join request
 The AI provider keys a Workspace brings to pay for its own processing.
 _Avoid_: API keys, secrets, tokens
 
+**API Token**:
+A Member's personal key for the Booksmart API, acting in one Workspace with the abilities the Member chose; its value is shown once.
+_Avoid_: API key, access key, Provider Credentials
+
 ## Bookmarking
 
 **Bookmark**:
@@ -47,7 +51,7 @@ Page content supplied at Capture time by the client (e.g. the browser extension'
 _Avoid_: Snapshot, raw HTML
 
 **Processing**:
-The lifecycle that turns a captured Bookmark into a Ready one: Pending, Extracting, Enriching, Ready, or Failed at a named step.
+The lifecycle that turns a captured Bookmark into a Ready one: Pending, Extracting, Enriching, Indexing, Ready, or Failed at a named step.
 _Avoid_: Pipeline, job, indexing
 
 **Reprocess**:

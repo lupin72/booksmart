@@ -5,10 +5,16 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
+import { index as apiTokens } from '@/routes/api-tokens';
 import { edit as editAppearance } from '@/routes/appearance';
 import { index as members } from '@/routes/members';
 import { edit } from '@/routes/profile';
+import { index as providerCredentials } from '@/routes/provider-credentials';
+import { show as quickCaptureSettings } from '@/routes/quick-capture-settings';
 import { edit as editSecurity } from '@/routes/security';
+import { index as templates } from '@/routes/templates';
+import { index as usage } from '@/routes/usage';
+import { edit as workspace } from '@/routes/workspace';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
@@ -27,12 +33,42 @@ const sidebarNavItems: NavItem[] = [
         href: editAppearance(),
         icon: null,
     },
+    {
+        title: 'Quick Capture',
+        href: quickCaptureSettings(),
+        icon: null,
+    },
+    {
+        title: 'API Tokens',
+        href: apiTokens(),
+        icon: null,
+    },
 ];
 
 const ownerNavItems: NavItem[] = [
     {
         title: 'Members',
         href: members(),
+        icon: null,
+    },
+    {
+        title: 'Templates',
+        href: templates(),
+        icon: null,
+    },
+    {
+        title: 'AI providers',
+        href: providerCredentials(),
+        icon: null,
+    },
+    {
+        title: 'Usage',
+        href: usage(),
+        icon: null,
+    },
+    {
+        title: 'Workspace data',
+        href: workspace(),
         icon: null,
     },
 ];

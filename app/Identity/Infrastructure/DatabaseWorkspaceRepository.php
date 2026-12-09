@@ -51,6 +51,13 @@ final readonly class DatabaseWorkspaceRepository implements WorkspaceRepository
         return Workspace::reconstitute($id, $row->name, $members);
     }
 
+    public function delete(WorkspaceId $id): void
+    {
+        // Every tenant-owned table references the Workspace with a cascading
+        // foreign key (ADR-0002); users' current Workspace is set to null.
+        $this->db->table('workspaces')->where('id', $id->value)->delete();
+    }
+
     public function save(Workspace $workspace): void
     {
         $now = now();
