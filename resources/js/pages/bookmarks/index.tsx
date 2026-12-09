@@ -1,4 +1,4 @@
-import { Form, Head, Link } from '@inertiajs/react';
+import { Form, Head, Link, usePage } from '@inertiajs/react';
 import BookmarkController from '@/actions/App/Http/Controllers/BookmarkController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
@@ -19,6 +19,9 @@ export default function BookmarksIndex({
 }: {
     bookmarks: BookmarkListItem[];
 }) {
+    // A Quick Capture (bookmarklet, share sheet) without a web address lands here with its error.
+    const quickCaptureError = usePage().props.errors.url;
+
     useProcessingPoll(
         bookmarks.some((bookmark) => isProcessing(bookmark.processing)),
         ['bookmarks'],
@@ -54,7 +57,9 @@ export default function BookmarksIndex({
                                     autoComplete="off"
                                     required
                                 />
-                                <InputError message={errors.url} />
+                                <InputError
+                                    message={errors.url ?? quickCaptureError}
+                                />
                             </div>
                             <Button type="submit" disabled={processing}>
                                 Capture
