@@ -28,4 +28,22 @@ final readonly class WorkspaceTags
 
         return $tags;
     }
+
+    /**
+     * Every tag used in the Workspace, in alphabetical order.
+     *
+     * @return list<string>
+     */
+    public function alphabetical(string $workspaceId): array
+    {
+        /** @var list<string> $tags */
+        $tags = $this->db->table('bookmark_tags')
+            ->where('workspace_id', $workspaceId)
+            ->distinct()
+            ->orderBy('name')
+            ->pluck('name')
+            ->all();
+
+        return $tags;
+    }
 }

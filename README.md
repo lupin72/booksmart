@@ -5,6 +5,7 @@ Booksmart saves links to articles, videos, PDFs and social posts, then reads, su
 - Domain language: [GLOSSARY.md](GLOSSARY.md)
 - Architecture decisions: [docs/adr/](docs/adr)
 - Plugin API: [packages/contracts](packages/contracts) (`booksmart/contracts`, MIT)
+- Public API (API Tokens, Capture with Provided Content, connect-extension flow): [docs/api.md](docs/api.md)
 
 Stack: Laravel 13, Inertia + React + TypeScript, Horizon, PostgreSQL + pgvector, Redis.
 

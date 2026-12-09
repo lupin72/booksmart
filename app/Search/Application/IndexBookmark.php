@@ -7,6 +7,7 @@ use App\Bookmarking\Application\ProcessingStepFailed;
 use App\Bookmarking\Application\ProcessingStepListener;
 use App\Bookmarking\Application\ProcessingSteps;
 use App\Bookmarking\Domain\ProcessingStep;
+use App\Bookmarking\Read\Notes;
 use App\Enrichment\Read\Digests;
 use App\Identity\Domain\WorkspaceId;
 use App\Ingestion\Read\Contents;
@@ -29,6 +30,7 @@ final class IndexBookmark extends ProcessingStepListener
         private readonly EmbeddingModel $embeddings,
         private readonly SearchIndex $index,
         private readonly Config $config,
+        private readonly Notes $notes,
     ) {}
 
     protected function step(): ProcessingStep
@@ -59,6 +61,7 @@ final class IndexBookmark extends ProcessingStepListener
             summaryEmbedding: $summaryText === '' ? null : $vectors[count($chunks)],
             chunks: array_map(fn (string $text, int $position) => ['text' => $text, 'embedding' => $vectors[$position]], $chunks, array_keys($chunks)),
             model: $this->embeddings->name(),
+            note: $this->notes->find($workspaceId, $bookmark->id),
         );
 
         $steps->completeIndexing($bookmark->id);

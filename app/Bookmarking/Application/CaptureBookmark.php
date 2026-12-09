@@ -11,6 +11,7 @@ use App\Bookmarking\Domain\InvalidUrl;
 use App\Identity\Domain\WorkspaceId;
 use Booksmart\Contracts\Http\FetchFailed;
 use Booksmart\Contracts\Http\GuardedHttpClient;
+use Closure;
 use Illuminate\Contracts\Events\Dispatcher;
 
 /**
@@ -27,15 +28,25 @@ final readonly class CaptureBookmark
     ) {}
 
     /**
+     * With Provided Content (`$keepProvidedContent`), the client already
+     * holds the page, so the URL is taken as it is (no redirect lookup) and
+     * the callback keeps the content for the new Bookmark before Processing
+     * starts. A Bookmark that existed already is returned unchanged.
+     *
+     * @param  ?Closure(BookmarkId): void  $keepProvidedContent
+     *
      * @throws InvalidUrl when the URL is malformed or not http(s)
      */
-    public function handle(WorkspaceId $workspaceId, string $url): Capture
+    public function handle(WorkspaceId $workspaceId, string $url, ?Closure $keepProvidedContent = null): Capture
     {
         $url = trim($url);
         $canonicalUrl = CanonicalUrl::fromString($url);
 
-        $existing = $this->bookmarks->findByCanonicalUrl($workspaceId, $canonicalUrl)
-            ?? $this->bookmarks->findByCanonicalUrl($workspaceId, $canonicalUrl = $this->afterRedirects($url, $canonicalUrl));
+        $existing = $this->bookmarks->findByCanonicalUrl($workspaceId, $canonicalUrl);
+
+        if ($existing === null && $keepProvidedContent === null) {
+            $existing = $this->bookmarks->findByCanonicalUrl($workspaceId, $canonicalUrl = $this->afterRedirects($url, $canonicalUrl));
+        }
 
         if ($existing !== null) {
             return new Capture($existing->id, alreadyCaptured: true);
@@ -47,6 +58,10 @@ final readonly class CaptureBookmark
             $this->bookmarks->save($bookmark);
         } catch (DuplicateCanonicalUrl) {
             return new Capture($this->existingId($workspaceId, $canonicalUrl), alreadyCaptured: true);
+        }
+
+        if ($keepProvidedContent !== null) {
+            $keepProvidedContent($bookmark->id);
         }
 
         foreach ($bookmark->releaseEvents() as $event) {
