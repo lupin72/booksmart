@@ -31,6 +31,7 @@ test('deleting a PDF Bookmark leaves no Content, Digest, Chunk, vector, tag or s
     $this->actingAs(User::factory()->create());
     $bookmarkId = PdfPage::capture(DELETED_PDF_URL, 'Forgotten Report');
     $this->post(route('bookmarks.tags.store', $bookmarkId), ['tag' => 'keep me']);
+    $this->put(route('bookmarks.note.update', $bookmarkId), ['note' => 'Quarterly figures for the board']);
 
     $this->get(route('bookmarks.show', $bookmarkId))->assertInertia(fn (Assert $page) => $page
         ->where('bookmark.processing.state', 'ready')
@@ -44,6 +45,7 @@ test('deleting a PDF Bookmark leaves no Content, Digest, Chunk, vector, tag or s
     $this->get(route('bookmarks.original', $bookmarkId))->assertNotFound();
     $this->get(route('bookmarks.index'))->assertInertia(fn (Assert $page) => $page->has('bookmarks', 0));
     $this->get(route('search', ['q' => 'Forgotten Report']))->assertInertia(fn (Assert $page) => $page->has('results', 0));
+    $this->get(route('search', ['q' => 'Quarterly figures']))->assertInertia(fn (Assert $page) => $page->has('results', 0));
     expect(StoredRows::ofBookmark($bookmarkId))->toBe([])
         ->and(Storage::disk('local')->allFiles())->toBe([]);
 });

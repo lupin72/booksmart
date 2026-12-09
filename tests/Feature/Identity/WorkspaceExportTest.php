@@ -71,6 +71,9 @@ test('an Owner exports the Workspace in the background and downloads it from the
     $pdf = PdfPage::capture('https://reports.example/annual.pdf', 'Annual report');
     $article = basename(ArticlePage::capture('https://blog.example/slow-web', 'The slow web', ArticlePage::readableParagraphs('Lighter pages respect readers.')));
     $this->post(route('bookmarks.tags.store', $article), ['tag' => 'reading list']);
+    $this->put(route('bookmarks.favourite.store', $article));
+    $this->put(route('bookmarks.read.store', $article));
+    $this->put(route('bookmarks.note.update', $article), ['note' => 'Quote it in the talk.']);
 
     $this->post(route('workspace.export'))->assertRedirect();
 
@@ -98,6 +101,9 @@ test('an Owner exports the Workspace in the background and downloads it from the
         'title' => 'The slow web',
         'tags' => ['archive', 'reading list'],
         'userTags' => ['reading list'],
+        'favourite' => true,
+        'read' => true,
+        'note' => 'Quote it in the talk.',
         'original' => null,
     ])
         ->and($exported['content'])->toContain('Lighter pages respect readers.')
@@ -107,6 +113,11 @@ test('an Owner exports the Workspace in the background and downloads it from the
             'estimatedMinutes' => 3,
         ]);
 
+    expect(json_decode($entries["bookmarks/{$pdf}.json"], true))->toMatchArray([
+        'favourite' => false,
+        'read' => false,
+        'note' => null,
+    ]);
     expect(json_decode($entries["bookmarks/{$pdf}.json"], true)['original'])->toMatchArray([
         'filename' => 'annual.pdf',
         'mediaType' => 'application/pdf',

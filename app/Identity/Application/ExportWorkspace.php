@@ -23,8 +23,8 @@ use ZipArchive;
 /**
  * Builds a Workspace export in the background: a zip archive with
  * `workspace.json`, one `bookmarks/{id}.json` per Bookmark (metadata,
- * Processing state, tags, Digest, Content) and the stored originals under
- * `originals/{id}/`. Then emails the Owner who asked for it a time-limited
+ * Processing state, tags, favourite and read marks, Note, Digest, Content)
+ * and the stored originals under `originals/{id}/`. Then emails the Owner who asked for it a time-limited
  * download link. Each context's read model supplies its part (ADR-0005).
  */
 final class ExportWorkspace implements ShouldQueue
