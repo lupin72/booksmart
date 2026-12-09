@@ -8,7 +8,10 @@ namespace App\Identity\Domain;
  */
 interface WorkspacePluginRepository
 {
-    public function isEnabled(WorkspaceId $workspaceId, string $pluginId): bool;
+    /**
+     * @param  bool  $byDefault  the answer when no Owner of the Workspace turned the Plugin on or off
+     */
+    public function isEnabled(WorkspaceId $workspaceId, string $pluginId, bool $byDefault = false): bool;
 
     public function setEnabled(WorkspaceId $workspaceId, string $pluginId, bool $enabled): void;
 

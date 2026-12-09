@@ -293,6 +293,9 @@ return [
     ],
 
     'plugins' => [
+        // First-party Plugins every Workspace starts with (an Owner may disable
+        // them); every other Plugin stays off until an Owner enables it.
+        'enabled_by_default' => array_values(array_filter(array_map('trim', explode(',', (string) env('BOOKSMART_PLUGINS_ENABLED_BY_DEFAULT', 'import,social'))))),
         'saas_allowed' => array_values(array_filter(array_map('trim', explode(',', (string) env('BOOKSMART_SAAS_PLUGINS', ''))))),
     ],
 

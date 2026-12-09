@@ -58,6 +58,7 @@ test('a Member Imports a file through a Source: entries are Captured with their 
 });
 
 test("the Import form offers the Sources of the Workspace's enabled Plugins only", function () {
+    config(['booksmart.plugins.enabled_by_default' => []]);
     $this->actingAs(User::factory()->create());
 
     $this->post(route('imports.store'), ['source' => 'fixture/url-list', 'file' => urlList('https://garden.example/roses')])

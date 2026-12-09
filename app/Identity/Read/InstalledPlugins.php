@@ -58,6 +58,15 @@ final class InstalledPlugins
     }
 
     /**
+     * Whether Workspaces start with the Plugin enabled until an Owner turns
+     * it off (config: booksmart.plugins.enabled_by_default).
+     */
+    public function isEnabledByDefault(string $pluginId): bool
+    {
+        return in_array($pluginId, $this->config->array('booksmart.plugins.enabled_by_default'), true);
+    }
+
+    /**
      * The instances of one extension point that installed Plugins declare,
      * each with its Plugin's id, in Plugin order then declaration order.
      *

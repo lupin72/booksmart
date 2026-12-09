@@ -163,7 +163,7 @@ OLLAMA_EMBEDDING_MODEL=nomic-embed-text
 
 ## Plugins
 
-Plugins are Composer packages; Laravel discovers them when they are installed, with no change to the core. The image contains the first-party Plugins of `packages/`. To add another one, build your own image from a checkout: `composer require vendor/booksmart-plugin`, then `docker compose build` (see below). Installed Plugins appear for Owners under Settings → Plugins, disabled until an Owner enables them for their Workspace; their settings are stored encrypted with `APP_KEY`.
+Plugins are Composer packages; Laravel discovers them when they are installed, with no change to the core. The image contains the first-party Plugins of `packages/`. To add another one, build your own image from a checkout: `composer require vendor/booksmart-plugin`, then `docker compose build` (see below). Installed Plugins appear for Owners under Settings → Plugins, disabled until an Owner enables them for their Workspace, except the first-party `import` and `social` Plugins, which every Workspace starts with (an Owner may disable them; `BOOKSMART_PLUGINS_ENABLED_BY_DEFAULT` lists them); their settings are stored encrypted with `APP_KEY`.
 
 ## Upgrades
 

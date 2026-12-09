@@ -34,7 +34,7 @@ final readonly class PluginsOverview
                 name: $plugin->name(),
                 description: $plugin->description(),
                 available: $this->installed->isAvailable($plugin->id()),
-                enabled: $this->workspacePlugins->isEnabled($workspaceId, $plugin->id()),
+                enabled: $this->workspacePlugins->isEnabled($workspaceId, $plugin->id(), $this->installed->isEnabledByDefault($plugin->id())),
                 settings: array_map(fn (Setting $setting) => [
                     'key' => $setting->key,
                     'label' => $setting->label,

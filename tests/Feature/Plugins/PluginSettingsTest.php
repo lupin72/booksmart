@@ -3,6 +3,7 @@
 use App\Enrichment\Infrastructure\Ai\DigestAgent;
 use App\Models\User;
 use Booksmart\Plugins\Fixture\ReceivedEvents;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -119,4 +120,26 @@ describe('on the SaaS', function () {
 
         expect(ReceivedEvents::$events)->toBe([]);
     });
+});
+
+test('the first-party import and social Plugins are enabled by default, others stay opt-in, and an Owner may disable them', function () {
+    config(['queue.default' => 'database']);
+    $this->actingAs(User::factory()->create());
+    $import = fn () => $this->post(route('imports.store'), [
+        'source' => 'import/netscape-html',
+        'file' => UploadedFile::fake()->createWithContent('bookmarks.html', (string) file_get_contents(base_path('tests/Fixtures/imports/chrome-bookmarks.html'))),
+    ]);
+
+    // Saving a setting does not turn a default-on Plugin off.
+    $this->put(route('plugins.settings.update', 'social'), ['settings' => ['instagram_access_token' => 'meta-token']])->assertSessionHasNoErrors();
+
+    $enabled = collect($this->get(route('plugins.index'))->inertiaProps('plugins'))->pluck('enabled', 'id');
+    expect($enabled->only(['import', 'social', 'export-markdown', 'fixture'])->all())
+        ->toEqual(['import' => true, 'social' => true, 'export-markdown' => false, 'fixture' => false]);
+
+    $import()->assertSessionHasNoErrors()->assertRedirect(route('bookmarks.index'));
+
+    $this->put(route('plugins.enabled.update', 'import'), ['enabled' => false])->assertRedirect();
+
+    $import()->assertSessionHasErrors('source');
 });

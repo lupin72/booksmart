@@ -17,13 +17,14 @@ final readonly class DatabaseWorkspacePluginRepository implements WorkspacePlugi
         private Encrypter $encrypter,
     ) {}
 
-    public function isEnabled(WorkspaceId $workspaceId, string $pluginId): bool
+    public function isEnabled(WorkspaceId $workspaceId, string $pluginId, bool $byDefault = false): bool
     {
-        return $this->db->table('workspace_plugins')
+        $enabled = $this->db->table('workspace_plugins')
             ->where('workspace_id', $workspaceId->value)
             ->where('plugin', $pluginId)
-            ->where('enabled', true)
-            ->exists();
+            ->value('enabled');
+
+        return $enabled === null ? $byDefault : (bool) $enabled;
     }
 
     public function setEnabled(WorkspaceId $workspaceId, string $pluginId, bool $enabled): void
