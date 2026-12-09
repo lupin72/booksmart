@@ -2,8 +2,9 @@
 
 namespace Tests\Support;
 
-use Illuminate\Broadcasting\BroadcastManager;
 use Illuminate\Broadcasting\Broadcasters\Broadcaster;
+use Illuminate\Broadcasting\BroadcastManager;
+use Illuminate\Http\Request;
 
 /**
  * A broadcasting driver that keeps what would be sent to the browsers
@@ -44,7 +45,7 @@ final class RecordedBroadcasts extends Broadcaster
     }
 
     /**
-     * @param  \Illuminate\Http\Request  $request
+     * @param  Request  $request
      */
     public function auth($request): mixed
     {
@@ -52,7 +53,7 @@ final class RecordedBroadcasts extends Broadcaster
     }
 
     /**
-     * @param  \Illuminate\Http\Request  $request
+     * @param  Request  $request
      */
     public function validAuthenticationResponse($request, $result): mixed
     {

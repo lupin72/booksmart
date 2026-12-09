@@ -4,11 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Identity\CurrentWorkspace;
-use App\Identity\Read\WorkspaceMemberships;
 use App\Identity\Infrastructure\ApiToken;
+use App\Identity\Read\WorkspaceMemberships;
 use App\Models\User;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Http\JsonResponse;
 
 /**
  * API: what the presented API Token is (so a client can show which Workspace

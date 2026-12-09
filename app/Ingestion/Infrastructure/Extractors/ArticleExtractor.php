@@ -2,11 +2,10 @@
 
 namespace App\Ingestion\Infrastructure\Extractors;
 
-use Illuminate\Support\Number;
-use Booksmart\Contracts\Http\ResponseTooLarge;
 use App\Ingestion\Infrastructure\ProvidedContents;
 use Booksmart\Contracts\ContentType;
 use Booksmart\Contracts\Http\GuardedHttpClient;
+use Booksmart\Contracts\Http\ResponseTooLarge;
 use Booksmart\Contracts\Ingestion\ContentExtractor;
 use Booksmart\Contracts\Ingestion\ExtractedContent;
 use Booksmart\Contracts\Ingestion\ExtractionFailed;
@@ -17,6 +16,7 @@ use Exception;
 use fivefilters\Readability\Configuration;
 use fivefilters\Readability\ParseException;
 use fivefilters\Readability\Readability;
+use Illuminate\Support\Number;
 use ValueError;
 
 /**

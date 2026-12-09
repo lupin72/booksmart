@@ -170,6 +170,7 @@ final readonly class ProcessingSteps
      * when someone else saved it meanwhile.
      *
      * @param  Closure(Bookmark): void  $change
+     *
      * @param-immediately-invoked-callable $change
      */
     private function change(string $bookmarkId, Closure $change): void

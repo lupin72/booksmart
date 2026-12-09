@@ -2,12 +2,12 @@
 
 namespace App\Identity\Infrastructure;
 
+use App\Identity\Domain\Role;
 use DateTimeImmutable;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Filesystem\Factory as Filesystems;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\ConnectionInterface;
-use App\Identity\Domain\Role;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Str;

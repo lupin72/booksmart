@@ -2,8 +2,8 @@
 
 namespace App\Search\Console;
 
-use App\Identity\Domain\WorkspaceId;
 use App\Bookmarking\Application\ProcessingScope;
+use App\Identity\Domain\WorkspaceId;
 use App\Search\Application\EmbeddingModel;
 use App\Search\Application\EmbeddingsUnavailable;
 use App\Search\Infrastructure\SearchIndex;

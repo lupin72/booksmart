@@ -19,7 +19,9 @@ final class ConcurrentChanges
      * @template T
      *
      * @param  Closure(): T  $change  loads, changes and saves the Bookmark
+     *
      * @param-immediately-invoked-callable $change
+     *
      * @return T
      *
      * @throws BookmarkChangedMeanwhile when the Bookmark kept changing on every attempt

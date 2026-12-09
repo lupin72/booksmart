@@ -36,6 +36,7 @@ final readonly class WorkspaceBookmarks
      * so neither overwrites the other.
      *
      * @param  Closure(Bookmark): void  $change
+     *
      * @param-immediately-invoked-callable $change
      *
      * @throws BookmarkNotFound when the Bookmark is not in the Workspace
