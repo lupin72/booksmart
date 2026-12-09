@@ -14,6 +14,7 @@ use Illuminate\Http\Client\Factory as Http;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Number;
 use Symfony\Component\HttpFoundation\IpUtils;
+use Throwable;
 
 /**
  * The guarded HTTP client (story 68): every hop of every fetch is checked
@@ -24,17 +25,19 @@ final readonly class SsrfGuardedHttpClient implements GuardedHttpClient
 {
     /**
      * @param  array{max_bytes: int, timeout: int, connect_timeout: int, max_redirects: int, user_agent: string}  $limits
+     * @param  list<string>  $refusedNetworks  address ranges never fetched: private, loopback, link-local and cloud metadata (only tests of the transport itself pass none)
      */
     public function __construct(
         private Http $http,
         private HostResolver $resolver,
         private array $limits,
+        private array $refusedNetworks = IpUtils::PRIVATE_SUBNETS,
     ) {}
 
     public function get(string $url, ?int $maxBytes = null): FetchedResponse
     {
         $maxBytes ??= $this->limits['max_bytes'];
-        [$url, $response] = $this->follow('GET', $url);
+        [$url, $response] = $this->follow('GET', $url, $maxBytes);
 
         if ($response->failed()) {
             throw new FetchFailed("The page answered with HTTP status {$response->status()}.");
@@ -51,16 +54,16 @@ final readonly class SsrfGuardedHttpClient implements GuardedHttpClient
 
     public function finalUrl(string $url): string
     {
-        return $this->follow('HEAD', $url)[0];
+        return $this->follow('HEAD', $url, $this->limits['max_bytes'])[0];
     }
 
     /**
      * @return array{string, Response} the final URL and its response
      */
-    private function follow(string $method, string $url): array
+    private function follow(string $method, string $url, int $maxBytes): array
     {
         for ($hop = 0; $hop <= $this->limits['max_redirects']; $hop++) {
-            $response = $this->send($method, $url);
+            $response = $this->send($method, $url, $maxBytes);
 
             $location = $response->header('Location');
 
@@ -74,7 +77,10 @@ final readonly class SsrfGuardedHttpClient implements GuardedHttpClient
         throw new FetchFailed("The page redirected more than {$this->limits['max_redirects']} times.");
     }
 
-    private function send(string $method, string $url): Response
+    /**
+     * @throws ResponseTooLarge as soon as the body goes over $maxBytes, whether announced or not
+     */
+    private function send(string $method, string $url, int $maxBytes): Response
     {
         $parts = parse_url($url);
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
@@ -91,6 +97,7 @@ final readonly class SsrfGuardedHttpClient implements GuardedHttpClient
         $address = $this->publicAddressOf($host);
         $port = $parts['port'] ?? ($scheme === 'https' ? 443 : 80);
         $pinned = str_contains($address, ':') ? "[{$address}]" : $address;
+        $body = new CappedBody($maxBytes);
 
         try {
             // Always cURL: with "stream" Guzzle would pick its stream handler,
@@ -102,13 +109,23 @@ final readonly class SsrfGuardedHttpClient implements GuardedHttpClient
                 ->connectTimeout($this->limits['connect_timeout'])
                 ->withUserAgent($this->limits['user_agent'])
                 ->withOptions([
-                    'stream' => true,
+                    // cURL buffers the whole body before handing it over, so it
+                    // writes to a sink that cuts the transfer at the limit.
+                    'sink' => $body,
                     'read_timeout' => $this->limits['timeout'],
                     'curl' => [CURLOPT_RESOLVE => ["{$host}:{$port}:{$pinned}"]],
                 ])
                 ->send($method, $url);
-        } catch (ConnectionException) {
-            throw new FetchFailed('The page could not be reached in time.');
+        } catch (Throwable $e) {
+            if ($body->overflowed()) {
+                throw self::tooLarge($maxBytes);
+            }
+
+            if ($e instanceof ConnectionException) {
+                throw new FetchFailed('The page could not be reached in time.');
+            }
+
+            throw $e;
         }
     }
 
@@ -124,7 +141,7 @@ final readonly class SsrfGuardedHttpClient implements GuardedHttpClient
         }
 
         foreach ($addresses as $address) {
-            if (IpUtils::checkIp($address, IpUtils::PRIVATE_SUBNETS)) {
+            if (IpUtils::checkIp($address, $this->refusedNetworks)) {
                 throw new FetchFailed("The host {$host} points to a private or reserved network address, which Booksmart does not fetch.");
             }
         }
@@ -134,13 +151,18 @@ final readonly class SsrfGuardedHttpClient implements GuardedHttpClient
 
     private function readLimited(Response $response, int $maxBytes): string
     {
-        $tooLarge = new ResponseTooLarge('The page is larger than the '.Number::fileSize($maxBytes).' limit.', $maxBytes);
+        $tooLarge = self::tooLarge($maxBytes);
 
         if ((int) $response->header('Content-Length') > $maxBytes) {
             throw $tooLarge;
         }
 
         $stream = $response->toPsrResponse()->getBody();
+
+        if ($stream->isSeekable()) {
+            $stream->rewind();
+        }
+
         $body = '';
         $deadline = microtime(true) + $this->limits['timeout'];
 
@@ -157,5 +179,10 @@ final readonly class SsrfGuardedHttpClient implements GuardedHttpClient
         }
 
         return $body;
+    }
+
+    private static function tooLarge(int $maxBytes): ResponseTooLarge
+    {
+        return new ResponseTooLarge('The page is larger than the '.Number::fileSize($maxBytes).' limit.', $maxBytes);
     }
 }
