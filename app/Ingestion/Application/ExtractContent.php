@@ -11,6 +11,7 @@ use App\Bookmarking\Domain\ProcessingStep;
 use App\Ingestion\Infrastructure\ContentStore;
 use App\Ingestion\Infrastructure\ProvidedContents;
 use Booksmart\Contracts\Http\FetchFailed;
+use Booksmart\Contracts\Http\GuardedHttpClient;
 use Booksmart\Contracts\Ingestion\ExtractionFailed;
 use Booksmart\Contracts\Ingestion\ExtractionRequest;
 
@@ -25,6 +26,7 @@ final class ExtractContent extends ProcessingStepListener
         private readonly ContentExtractors $extractors,
         private readonly ContentStore $contents,
         private readonly ProvidedContents $providedContents,
+        private readonly GuardedHttpClient $http,
     ) {}
 
     protected function step(): ProcessingStep
@@ -34,7 +36,13 @@ final class ExtractContent extends ProcessingStepListener
 
     protected function perform(BookmarkUnderProcessing $bookmark, ProcessingSteps $steps): void
     {
-        $request = new ExtractionRequest($bookmark->id, $bookmark->workspaceId, $bookmark->url, $this->providedContents->find($bookmark->id));
+        $providedContent = $this->providedContents->find($bookmark->id);
+
+        if ($providedContent === null) {
+            $this->followRedirects($bookmark, $steps);
+        }
+
+        $request = new ExtractionRequest($bookmark->id, $bookmark->workspaceId, $bookmark->url, $providedContent);
 
         try {
             $extracted = $this->extractors->for($request)->extract($request);
@@ -54,5 +62,24 @@ final class ExtractContent extends ProcessingStepListener
             language: $extracted->language,
             imageUrl: $extracted->imageUrl,
         ));
+    }
+
+    /**
+     * Capture does no network I/O, so short links, http → https and moved
+     * pages are resolved here: the Bookmark takes the Canonical URL of the
+     * page its URL leads to. When the redirects cannot be followed, the
+     * extractor's own fetch reports the problem.
+     *
+     * @throws ProcessingStepFailed when that page is already another Bookmark of the Workspace
+     */
+    private function followRedirects(BookmarkUnderProcessing $bookmark, ProcessingSteps $steps): void
+    {
+        try {
+            $finalUrl = $this->http->finalUrl($bookmark->url);
+        } catch (FetchFailed) {
+            return;
+        }
+
+        $steps->followRedirect($bookmark->id, $finalUrl);
     }
 }

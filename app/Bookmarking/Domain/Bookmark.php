@@ -42,7 +42,7 @@ final class Bookmark
         public readonly BookmarkId $id,
         public readonly WorkspaceId $workspaceId,
         public readonly string $url,
-        public readonly CanonicalUrl $canonicalUrl,
+        public private(set) CanonicalUrl $canonicalUrl,
         private Processing $processing,
         private ?BookmarkMetadata $metadata = null,
         private array $suggestedTags = [],
@@ -312,6 +312,17 @@ final class Bookmark
     {
         $this->processing = $this->processing->complete(ProcessingStep::Indexing);
         $this->record(new BookmarkIndexed($this->id->value, $this->workspaceId->value, $ready));
+    }
+
+    /**
+     * Extraction found that the URL redirects to another page: the Bookmark
+     * keeps the URL as captured but takes the Canonical URL of that page.
+     * Uniqueness within the Workspace is checked by the caller and the
+     * repository.
+     */
+    public function followRedirect(CanonicalUrl $canonicalUrl): void
+    {
+        $this->canonicalUrl = $canonicalUrl;
     }
 
     public function failStep(ProcessingStep $step, string $reason): void

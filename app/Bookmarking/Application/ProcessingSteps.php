@@ -6,6 +6,9 @@ use App\Bookmarking\Domain\Bookmark;
 use App\Bookmarking\Domain\BookmarkId;
 use App\Bookmarking\Domain\BookmarkMetadata;
 use App\Bookmarking\Domain\BookmarkRepository;
+use App\Bookmarking\Domain\CanonicalUrl;
+use App\Bookmarking\Domain\DuplicateCanonicalUrl;
+use App\Bookmarking\Domain\InvalidUrl;
 use App\Bookmarking\Domain\ProcessingLine;
 use App\Bookmarking\Domain\ProcessingState;
 use App\Bookmarking\Domain\ProcessingStep;
@@ -78,6 +81,39 @@ final readonly class ProcessingSteps
         );
     }
 
+    /**
+     * Extraction found the address the Bookmark's URL leads to in the end:
+     * the Bookmark takes that page's Canonical URL. When another Bookmark of
+     * the Workspace already has it, the step fails with a reason naming it.
+     *
+     * @throws ProcessingStepFailed when the page is already saved as another Bookmark
+     */
+    public function followRedirect(string $bookmarkId, string $finalUrl): void
+    {
+        try {
+            $canonicalUrl = CanonicalUrl::fromString($finalUrl);
+        } catch (InvalidUrl) {
+            return;
+        }
+
+        $bookmark = $this->load($bookmarkId);
+
+        if ($bookmark->canonicalUrl->value === $canonicalUrl->value) {
+            return;
+        }
+
+        $this->refuseDuplicate($bookmark, $canonicalUrl);
+        $bookmark->followRedirect($canonicalUrl);
+
+        try {
+            $this->save($bookmark);
+        } catch (DuplicateCanonicalUrl) {
+            $this->refuseDuplicate($bookmark, $canonicalUrl);
+
+            throw new \RuntimeException("Bookmark [{$bookmarkId}] could not take the Canonical URL [{$canonicalUrl}].");
+        }
+    }
+
     public function completeExtraction(string $bookmarkId, BookmarkMetadata $metadata): void
     {
         $bookmark = $this->load($bookmarkId);
@@ -117,6 +153,18 @@ final readonly class ProcessingSteps
 
         $bookmark->failStep($step, $reason);
         $this->save($bookmark);
+    }
+
+    /**
+     * @throws ProcessingStepFailed when another Bookmark of the Workspace has the Canonical URL
+     */
+    private function refuseDuplicate(Bookmark $bookmark, CanonicalUrl $canonicalUrl): void
+    {
+        $existing = $this->bookmarks->findByCanonicalUrl($bookmark->workspaceId, $canonicalUrl);
+
+        if ($existing !== null && $existing->id->value !== $bookmark->id->value) {
+            throw new ProcessingStepFailed("This address leads to a page already saved in this Workspace: {$existing->url}");
+        }
     }
 
     private function load(string $bookmarkId): Bookmark

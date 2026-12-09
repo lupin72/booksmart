@@ -50,19 +50,43 @@ test('capturing a URL already in the Workspace shows the existing Bookmark and c
     'fragment and case' => ['HTTPS://EXAMPLE.com/articles/hello?id=7#comments'],
 ]);
 
-test('a URL that redirects to a page already in the Workspace shows the existing Bookmark', function () {
-    Http::fake([
-        'https://short.example/abc' => Http::response('', 301, ['Location' => 'https://example.com/articles/hello']),
-        '*' => Http::response('<html><body>page</body></html>', 200, ['Content-Type' => 'text/html']),
-    ]);
+test('Capture makes no network request, even for a URL that redirects', function () {
+    Http::fake(['short.example/*' => Http::response('', 301, ['Location' => 'https://example.com/articles/hello'])]);
     $this->actingAs(User::factory()->create());
 
-    $first = $this->post(route('bookmarks.store'), ['url' => 'https://example.com/articles/hello']);
+    $this->post(route('bookmarks.store'), ['url' => 'https://short.example/abc'])->assertRedirect();
 
-    $this->post(route('bookmarks.store'), ['url' => 'https://short.example/abc'])
-        ->assertRedirect($first->headers->get('Location'));
+    Http::assertNothingSent();
+});
 
-    $this->get(route('bookmarks.index'))->assertInertia(fn (Assert $page) => $page->has('bookmarks', 1));
+test('Extraction follows redirects: the Bookmark takes the Canonical URL of the page it leads to', function () {
+    Http::fake(['short.example/*' => Http::response('', 301, ['Location' => 'https://example.com/articles/hello'])]);
+    $this->actingAs(User::factory()->create());
+
+    $short = $this->post(route('bookmarks.store'), ['url' => 'https://short.example/abc'])->headers->get('Location');
+    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
+
+    $this->post(route('bookmarks.store'), ['url' => 'https://example.com/articles/hello'])
+        ->assertRedirect($short)
+        ->assertSessionHas('status', 'already-captured');
+});
+
+test('a URL that redirects to a page already in the Workspace Fails at Extraction, naming the saved Bookmark', function () {
+    Http::fake(['short.example/*' => Http::response('', 301, ['Location' => 'https://example.com/articles/hello?utm_source=x'])]);
+    $this->actingAs(User::factory()->create());
+
+    $first = $this->post(route('bookmarks.store'), ['url' => 'https://example.com/articles/hello'])->headers->get('Location');
+    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
+
+    $short = $this->post(route('bookmarks.store'), ['url' => 'https://short.example/abc'])->headers->get('Location');
+    expect($short)->not->toBe($first);
+    $this->artisan('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
+
+    $this->get($short)->assertInertia(fn (Assert $page) => $page
+        ->where('bookmark.processing.state', 'failed')
+        ->where('bookmark.processing.failedStep', 'extracting')
+        ->where('bookmark.processing.failureReason', 'This address leads to a page already saved in this Workspace: https://example.com/articles/hello')
+    );
 });
 
 test('the same URL is captured separately in another Workspace', function () {

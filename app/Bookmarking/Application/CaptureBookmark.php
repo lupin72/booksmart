@@ -10,8 +10,6 @@ use App\Bookmarking\Domain\DuplicateCanonicalUrl;
 use App\Bookmarking\Domain\ImportId;
 use App\Bookmarking\Domain\InvalidUrl;
 use App\Identity\Domain\WorkspaceId;
-use Booksmart\Contracts\Http\FetchFailed;
-use Booksmart\Contracts\Http\GuardedHttpClient;
 use Closure;
 use Illuminate\Contracts\Events\Dispatcher;
 
@@ -24,15 +22,15 @@ final readonly class CaptureBookmark
 {
     public function __construct(
         private BookmarkRepository $bookmarks,
-        private GuardedHttpClient $http,
         private Dispatcher $events,
     ) {}
 
     /**
-     * With Provided Content (`$keepProvidedContent`), the client already
-     * holds the page, so the URL is taken as it is (no redirect lookup) and
-     * the callback keeps the content for the new Bookmark before Processing
-     * starts. A Bookmark that existed already is returned unchanged.
+     * Capture does no network I/O: the URL is only normalised. Redirects are
+     * followed by Extraction, which may give the Bookmark another Canonical
+     * URL. With Provided Content (`$keepProvidedContent`), the callback keeps
+     * the content for the new Bookmark before Processing starts. A Bookmark
+     * that existed already is returned unchanged.
      *
      * User Tags and the read state are saved with the new Bookmark, before
      * Processing starts, so no Processing step can overwrite them.
@@ -57,10 +55,6 @@ final readonly class CaptureBookmark
 
         $existing = $this->bookmarks->findByCanonicalUrl($workspaceId, $canonicalUrl);
 
-        if ($existing === null && $keepProvidedContent === null) {
-            $existing = $this->bookmarks->findByCanonicalUrl($workspaceId, $canonicalUrl = $this->afterRedirects($url, $canonicalUrl));
-        }
-
         if ($existing !== null) {
             return new Capture($existing->id, alreadyCaptured: true);
         }
@@ -82,20 +76,6 @@ final readonly class CaptureBookmark
         }
 
         return new Capture($bookmark->id, alreadyCaptured: false);
-    }
-
-    /**
-     * The Canonical URL of the page the URL redirects to (short links,
-     * http → https, moved pages). When the redirects cannot be followed the
-     * Bookmark keeps the URL as captured and Extraction reports the problem.
-     */
-    private function afterRedirects(string $url, CanonicalUrl $canonicalUrl): CanonicalUrl
-    {
-        try {
-            return CanonicalUrl::fromString($this->http->finalUrl($url));
-        } catch (FetchFailed|InvalidUrl) {
-            return $canonicalUrl;
-        }
     }
 
     private function existingId(WorkspaceId $workspaceId, CanonicalUrl $canonicalUrl): BookmarkId
