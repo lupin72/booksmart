@@ -1,0 +1,5 @@
+title,url,time_added,cursor,tags,status
+"Growing tomatoes, the easy way",https://garden.example/tomatoes,1720000000,abc,gardening|summer,unread
+Bread,https://kitchen.example/bread,1720000001,abd,cooking,archive
+Not a link,,1720000002,abe,,unread
+Already saved,https://known.example/already,1720000003,abf,,archive

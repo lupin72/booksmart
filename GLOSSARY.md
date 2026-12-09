@@ -20,9 +20,17 @@ _Avoid_: Admin (reserved for the Instance Admin)
 The first user of a self-hosted installation, who controls registration and invitations for the whole installation.
 _Avoid_: Superuser, root
 
+**Invitation**:
+An Owner's offer, sent by email, for someone to join a Workspace as Owner or Member; its link works once and expires.
+_Avoid_: Invite code, join request
+
 **Provider Credentials**:
 The AI provider keys a Workspace brings to pay for its own processing.
 _Avoid_: API keys, secrets, tokens
+
+**API Token**:
+A Member's personal key for the Booksmart API, acting in one Workspace with the abilities the Member chose; its value is shown once.
+_Avoid_: API key, access key, Provider Credentials
 
 ## Bookmarking
 
@@ -43,12 +51,16 @@ Page content supplied at Capture time by the client (e.g. the browser extension'
 _Avoid_: Snapshot, raw HTML
 
 **Processing**:
-The lifecycle that turns a captured Bookmark into a Ready one: Pending, Extracting, Enriching, Ready, or Failed at a named step.
+The lifecycle that turns a captured Bookmark into a Ready one: Pending, Extracting, Enriching, Indexing, Ready, or Failed at a named step.
 _Avoid_: Pipeline, job, indexing
 
 **Reprocess**:
 Running Processing again on an existing Bookmark, starting from Extraction.
-_Avoid_: Refresh, re-run, retry
+_Avoid_: Refresh, re-run, retry (that is Retry, below)
+
+**Retry**:
+Running again only the step a Failed Bookmark failed at, keeping what earlier steps produced (`bookmarks.retry`, `RetryFailedStep`, `Bookmark::retry()`). Retry and Reprocess both resume Processing (the `BookmarkProcessingResumed` event). The automatic re-attempts of a step job after an unexpected error are not Retry: they happen before the Bookmark is Failed.
+_Avoid_: Resume, re-run, Reprocess
 
 **Flagged**:
 A mark on a Bookmark meaning a Guardrail found something suspicious; the Bookmark stays usable and the reason is shown.
