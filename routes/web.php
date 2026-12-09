@@ -12,6 +12,7 @@ use App\Http\Controllers\InvitationAcceptanceController;
 use App\Http\Controllers\QuickCaptureController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\WebManifestController;
+use App\Http\Controllers\WorkspaceExportController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -26,6 +27,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('bookmarks', [BookmarkController::class, 'index'])->name('bookmarks.index');
     Route::post('bookmarks', [BookmarkController::class, 'store'])->name('bookmarks.store');
     Route::get('bookmarks/{bookmark}', [BookmarkController::class, 'show'])->name('bookmarks.show');
+    Route::delete('bookmarks/{bookmark}', [BookmarkController::class, 'destroy'])->name('bookmarks.destroy');
     Route::get('bookmarks/{bookmark}/original', BookmarkOriginalController::class)->name('bookmarks.original');
     Route::post('bookmarks/{bookmark}/retry', [BookmarkProcessingController::class, 'retry'])->name('bookmarks.retry');
     Route::post('bookmarks/{bookmark}/reprocess', [BookmarkProcessingController::class, 'reprocess'])->name('bookmarks.reprocess');
@@ -47,6 +49,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('connect-extension', [ConnectExtensionController::class, 'approve'])->name('connect-extension.approve');
     Route::post('connect-extension/deny', [ConnectExtensionController::class, 'deny'])->name('connect-extension.deny');
 });
+
+// The emailed, time-limited link to a Workspace export (Owners of that Workspace only).
+Route::get('workspace-exports/{export}', WorkspaceExportController::class)
+    ->middleware(['auth', 'signed'])
+    ->name('workspace-exports.download');
 
 Route::get('invitations/{token}', [InvitationAcceptanceController::class, 'show'])->name('invitations.show');
 Route::post('invitations/{token}', [InvitationAcceptanceController::class, 'store'])

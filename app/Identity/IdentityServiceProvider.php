@@ -3,6 +3,7 @@
 namespace App\Identity;
 
 use App\Enrichment\Application\SubscriptionTokenRejected;
+use App\Identity\Console\PruneWorkspaceExportsCommand;
 use App\Identity\Domain\InvitationRepository;
 use App\Identity\Domain\ProviderCredentialRepository;
 use App\Identity\Domain\WorkspaceRepository;
@@ -11,6 +12,7 @@ use App\Identity\Infrastructure\DatabaseInvitationRepository;
 use App\Identity\Infrastructure\DatabaseProviderCredentialRepository;
 use App\Identity\Infrastructure\DatabaseWorkspaceRepository;
 use App\Identity\Infrastructure\NotifyInstanceAdminOfRejectedToken;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Routing\Events\RouteMatched;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -44,5 +46,13 @@ class IdentityServiceProvider extends ServiceProvider
         Event::listen(SubscriptionTokenRejected::class, NotifyInstanceAdminOfRejectedToken::class);
 
         Event::listen(RouteMatched::class, fn () => $this->app->forgetInstance(CurrentWorkspace::class));
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([PruneWorkspaceExportsCommand::class]);
+        }
+
+        $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+            $schedule->command(PruneWorkspaceExportsCommand::class)->hourly();
+        });
     }
 }

@@ -21,4 +21,9 @@ interface WorkspaceRepository
      * Insert or update the Workspace and replace its memberships.
      */
     public function save(Workspace $workspace): void;
+
+    /**
+     * Remove the Workspace, its memberships and every row it owns.
+     */
+    public function delete(WorkspaceId $id): void;
 }

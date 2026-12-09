@@ -208,6 +208,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Workspace exports
+    |--------------------------------------------------------------------------
+    |
+    | An Owner's export of the whole Workspace (Bookmarks, Digests, tags,
+    | Content and stored originals) is built in the background as a zip
+    | archive on "disk". The emailed download link works for
+    | "link_ttl_minutes"; `booksmart:prune-exports` (scheduled hourly)
+    | deletes the archives whose link has expired.
+    |
+    */
+
+    'exports' => [
+        'disk' => env('BOOKSMART_EXPORTS_DISK', env('BOOKSMART_FILES_DISK', env('FILESYSTEM_DISK', 'local'))),
+        'link_ttl_minutes' => (int) env('BOOKSMART_EXPORT_LINK_TTL_MINUTES', 24 * 60),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Search (ADR-0004, ADR-0008)
     |--------------------------------------------------------------------------
     |

@@ -8,6 +8,7 @@ use App\Ingestion\Infrastructure\Media\AudioChunks;
 use App\Ingestion\Infrastructure\Media\AudioFiles;
 use App\Ingestion\Infrastructure\Media\Duration;
 use App\Ingestion\Infrastructure\Media\Ffmpeg;
+use App\Ingestion\Infrastructure\Media\RecordingStore;
 use App\Ingestion\Infrastructure\Media\YtDlp;
 use Booksmart\Contracts\Ingestion\ExtractionFailed;
 use Illuminate\Bus\Batch;
@@ -46,8 +47,12 @@ final class TranscribeRecording implements ShouldBeUnique, ShouldQueue
         return $this->bookmarkId;
     }
 
-    public function handle(YtDlp $ytDlp, Ffmpeg $ffmpeg, AudioFiles $files, AudioChunks $chunks, Config $config): void
+    public function handle(YtDlp $ytDlp, Ffmpeg $ffmpeg, AudioFiles $files, AudioChunks $chunks, RecordingStore $recordings, Config $config): void
     {
+        if ($recordings->find($this->bookmarkId) === null) {
+            return; // the Bookmark was deleted meanwhile
+        }
+
         $directory = $files->freshDirectory($this->bookmarkId);
         $chunkSeconds = $config->integer('booksmart.media.chunk_seconds');
 

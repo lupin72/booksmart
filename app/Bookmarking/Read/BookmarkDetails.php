@@ -14,6 +14,29 @@ final readonly class BookmarkDetails
     public function __construct(private ConnectionInterface $db) {}
 
     /**
+     * Every Bookmark of the Workspace, oldest first, read a few at a time
+     * (e.g. for the Workspace export).
+     *
+     * @return iterable<BookmarkDetail>
+     */
+    public function allIn(WorkspaceId $workspaceId): iterable
+    {
+        $ids = $this->db->table('bookmarks')
+            ->where('workspace_id', $workspaceId->value)
+            ->select('id')
+            ->lazyById(100);
+
+        foreach ($ids as $row) {
+            /** @var object{id: string} $row */
+            $detail = $this->find($workspaceId, $row->id);
+
+            if ($detail !== null) {
+                yield $detail;
+            }
+        }
+    }
+
+    /**
      * Null when the Bookmark does not exist or belongs to another Workspace.
      */
     public function find(WorkspaceId $workspaceId, string $bookmarkId): ?BookmarkDetail

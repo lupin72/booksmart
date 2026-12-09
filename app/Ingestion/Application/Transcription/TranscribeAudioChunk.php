@@ -10,7 +10,7 @@ use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Transcribes one audio chunk of a recording, in a batch with the others.
- * A chunk that already has its Transcript is skipped. Retried on its own;
+ * A chunk that already has its Transcript (or whose Bookmark was deleted) is skipped. Retried on its own;
  * once its tries are used up the batch fails the Bookmark at Extracting.
  */
 final class TranscribeAudioChunk implements ShouldQueue
@@ -33,7 +33,7 @@ final class TranscribeAudioChunk implements ShouldQueue
 
     public function handle(Transcriber $transcriber, AudioChunks $chunks): void
     {
-        if ($this->batch()?->cancelled() === true || $chunks->isTranscribed($this->bookmarkId, $this->position)) {
+        if ($this->batch()?->cancelled() === true || ! $chunks->awaitsTranscript($this->bookmarkId, $this->position)) {
             return;
         }
 

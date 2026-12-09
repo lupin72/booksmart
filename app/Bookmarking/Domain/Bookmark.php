@@ -4,6 +4,7 @@ namespace App\Bookmarking\Domain;
 
 use App\Identity\Domain\WorkspaceId;
 use Booksmart\Contracts\Events\BookmarkCaptured;
+use Booksmart\Contracts\Events\BookmarkDeleted;
 use Booksmart\Contracts\Events\BookmarkEnriched;
 use Booksmart\Contracts\Events\BookmarkEvent;
 use Booksmart\Contracts\Events\BookmarkIndexed;
@@ -281,6 +282,16 @@ final class Bookmark
     {
         $this->processing = $this->processing->reprocess();
         $this->record(new BookmarkProcessingResumed($this->id->value, $this->workspaceId->value, ProcessingStep::first()->value, reprocess: true));
+    }
+
+    /**
+     * Delete the Bookmark for good, whatever its Processing state. Its
+     * repository removes it; every context removes what it keeps about it on
+     * BookmarkDeleted.
+     */
+    public function delete(): void
+    {
+        $this->record(new BookmarkDeleted($this->id->value, $this->workspaceId->value));
     }
 
     /**

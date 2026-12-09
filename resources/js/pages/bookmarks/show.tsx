@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { BookmarkMarks } from '@/components/bookmark-marks';
 import { BookmarkNote } from '@/components/bookmark-note';
 import { BookmarkTags } from '@/components/bookmark-tags';
+import { DeleteBookmark } from '@/components/delete-bookmark';
 import Heading from '@/components/heading';
 import { isProcessing, ProcessingBadge } from '@/components/processing-badge';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -113,6 +114,7 @@ export default function BookmarkShow({
                                 Reprocess
                             </Button>
                         )}
+                        <DeleteBookmark bookmarkId={bookmark.id} />
                     </div>
                 </div>
 

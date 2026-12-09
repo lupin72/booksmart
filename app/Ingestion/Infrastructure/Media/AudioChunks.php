@@ -62,12 +62,16 @@ final readonly class AudioChunks
         return $missing;
     }
 
-    public function isTranscribed(string $bookmarkId, int $position): bool
+    /**
+     * Whether the chunk is expected and has no Transcript yet. False once it
+     * is transcribed, or when the Bookmark was deleted meanwhile.
+     */
+    public function awaitsTranscript(string $bookmarkId, int $position): bool
     {
         return $this->db->table('audio_chunks')
             ->where('bookmark_id', $bookmarkId)
             ->where('position', $position)
-            ->whereNotNull('transcript')
+            ->whereNull('transcript')
             ->exists();
     }
 

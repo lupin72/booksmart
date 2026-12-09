@@ -26,6 +26,9 @@ dataset('owner-only routes', [
     'save Provider Credentials' => fn () => ['put', route('provider-credentials.update', 'anthropic'), ['key' => 'sk-member-key']],
     'remove Provider Credentials' => fn () => ['delete', route('provider-credentials.destroy', 'anthropic'), []],
     'Usage page' => fn () => ['get', route('usage.index'), []],
+    'Workspace page' => fn () => ['get', route('workspace.edit'), []],
+    'export the Workspace' => fn () => ['post', route('workspace.export'), []],
+    'delete the Workspace' => fn () => ['delete', route('workspace.destroy'), ['password' => 'password']],
 ]);
 
 /**

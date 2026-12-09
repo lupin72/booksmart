@@ -37,6 +37,19 @@ final readonly class WorkspaceBookmarks
         }
     }
 
+    /**
+     * Delete the Bookmark for good and dispatch BookmarkDeleted.
+     */
+    public function delete(Bookmark $bookmark): void
+    {
+        $bookmark->delete();
+        $this->bookmarks->delete($bookmark);
+
+        foreach ($bookmark->releaseEvents() as $event) {
+            $this->events->dispatch($event);
+        }
+    }
+
     private function find(WorkspaceId $workspaceId, string $bookmarkId): ?Bookmark
     {
         try {
