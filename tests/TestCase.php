@@ -19,7 +19,9 @@ abstract class TestCase extends BaseTestCase
         Http::preventStrayRequests();
 
         // Every Bookmark is indexed for Search before it is Ready: embeddings
-        // are random vectors unless a test fakes them its own way.
+        // come from a (faked) local Ollama, as random vectors unless a test
+        // fakes them its own way.
+        config(['ai.default_for_embeddings' => 'ollama']);
         Embeddings::fake();
     }
 

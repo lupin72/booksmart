@@ -177,22 +177,19 @@ return [
     |
     | Content is split into Chunks of about "chunk_tokens" tokens. Each Chunk,
     | and each Bookmark's summary, is embedded with the installation's one
-    | embedding model: "provider" names a provider of config/ai.php that
-    | supports embeddings (e.g. "ollama", or an "openai-compatible" one; null
-    | uses its "default_for_embeddings"), "model" its embedding model (null:
-    | the provider's default) and "dimensions" the size of its vectors.
-    | The vector columns are created with "dimensions", so changing it needs
-    | a new migration; changing only the model needs `booksmart:reembed`.
-    | When "provider" is an OpenAI one, a Workspace's own OpenAI Provider
-    | Credentials are used for its embeddings; on the SaaS they are required
-    | unless the provider is a local Ollama.
+    | embedding model: the provider is config/ai.php's
+    | "default_for_embeddings" (e.g. "ollama", or an "openai-compatible" one)
+    | and the model that provider's "models.embeddings.default". Vectors
+    | have "dimensions" values; the vector columns are created with it, so
+    | changing it needs a new migration, while changing only the model needs
+    | `booksmart:reembed`. When the provider is an OpenAI one, a Workspace's
+    | own OpenAI Provider Credentials pay for its embeddings; on the SaaS
+    | they are required unless the provider is a local Ollama.
     |
     */
 
     'search' => [
         'embeddings' => [
-            'provider' => env('BOOKSMART_EMBEDDINGS_PROVIDER', 'ollama'),
-            'model' => env('BOOKSMART_EMBEDDINGS_MODEL', 'nomic-embed-text'),
             'dimensions' => (int) env('BOOKSMART_EMBEDDINGS_DIMENSIONS', 768),
             'batch_size' => (int) env('BOOKSMART_EMBEDDINGS_BATCH_SIZE', 64),
             'timeout' => (int) env('BOOKSMART_EMBEDDINGS_TIMEOUT', 120),

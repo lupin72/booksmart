@@ -12,8 +12,9 @@ use Laravel\Ai\Embeddings;
 use Laravel\Ai\Exceptions\InvalidApiKeyException;
 
 /**
- * The installation's one embedding model (ADR-0004), from
- * config('booksmart.search.embeddings'), called through laravel/ai so Usage
+ * The installation's one embedding model (ADR-0004): config/ai.php's
+ * "default_for_embeddings" provider with its default embeddings model, and
+ * config('booksmart.search.embeddings') for dimensions and batching, called through laravel/ai so Usage
  * records it. Every vector it returns has the configured dimensions and is
  * labelled with `name()`.
  *
@@ -35,8 +36,7 @@ final readonly class EmbeddingModel
      */
     public function name(): string
     {
-        return $this->configured('booksmart.search.embeddings.model')
-            ?? $this->ai->embeddingProvider($this->providerName())->defaultEmbeddingsModel();
+        return $this->ai->embeddingProvider($this->providerName())->defaultEmbeddingsModel();
     }
 
     public function dimensions(): int
@@ -107,14 +107,6 @@ final readonly class EmbeddingModel
 
     private function providerName(): string
     {
-        return $this->configured('booksmart.search.embeddings.provider')
-            ?? $this->config->string('ai.default_for_embeddings');
-    }
-
-    private function configured(string $key): ?string
-    {
-        $value = $this->config->get($key);
-
-        return is_string($value) && $value !== '' ? $value : null;
+        return $this->config->string('ai.default_for_embeddings');
     }
 }

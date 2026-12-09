@@ -50,8 +50,8 @@ test('Processing indexes the Bookmark after Enriching: Ready means it can be fou
 
 test('Chunks and the summary are embedded with the configured model, provider and dimensions', function () {
     config([
-        'booksmart.search.embeddings.provider' => 'ollama',
-        'booksmart.search.embeddings.model' => 'nomic-embed-text',
+        'ai.default_for_embeddings' => 'ollama',
+        'ai.providers.ollama.models.embeddings.default' => 'nomic-embed-text',
     ]);
     Embeddings::fake();
     $this->actingAs(User::factory()->create());
@@ -79,7 +79,7 @@ test('embedding calls are Usage of the indexing step', function () {
 });
 
 test("with an OpenAI embedding model, the Workspace's OpenAI Provider Credentials pay for its embeddings", function () {
-    config(['booksmart.search.embeddings.provider' => 'openai', 'booksmart.search.embeddings.model' => 'text-embedding-3-small']);
+    config(['ai.default_for_embeddings' => 'openai', 'ai.providers.openai.models.embeddings.default' => 'text-embedding-3-small']);
     Embeddings::fake();
     $this->actingAs(User::factory()->create());
     $this->put(route('provider-credentials.update', 'openai'), ['key' => 'sk-workspace-openai']);
@@ -94,8 +94,8 @@ test("with an OpenAI embedding model, the Workspace's OpenAI Provider Credential
 test('on the SaaS, a Workspace without OpenAI Provider Credentials fails at Indexing; Retry indexes without Enriching again', function () {
     config([
         'booksmart.edition' => 'saas',
-        'booksmart.search.embeddings.provider' => 'openai',
-        'booksmart.search.embeddings.model' => 'text-embedding-3-small',
+        'ai.default_for_embeddings' => 'openai',
+        'ai.providers.openai.models.embeddings.default' => 'text-embedding-3-small',
     ]);
     Embeddings::fake();
     $this->actingAs(User::factory()->create());

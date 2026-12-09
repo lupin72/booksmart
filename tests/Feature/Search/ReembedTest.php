@@ -3,6 +3,7 @@
 use App\Enrichment\Infrastructure\Ai\DigestAgent;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
+use Laravel\Ai\AiManager;
 use Laravel\Ai\Embeddings;
 use Laravel\Ai\Prompts\EmbeddingsPrompt;
 use Tests\Support\ArticlePage;
@@ -22,6 +23,15 @@ function reembedParagraphs(string $first): array
     ];
 }
 
+/**
+ * The Instance Admin configures another embedding model (and restarts the app).
+ */
+function changeEmbeddingModel(string $model): void
+{
+    config(['ai.providers.ollama.models.embeddings.default' => $model]);
+    app(AiManager::class)->forgetInstance('ollama');
+}
+
 beforeEach(function () {
     DigestAgent::fake(fn () => [
         'summary' => 'A page the Member saved.',
@@ -34,12 +44,12 @@ beforeEach(function () {
 
 test('the re-embed command recomputes only the vectors made by another model than the configured one', function () {
     Embeddings::fake();
-    config(['booksmart.search.embeddings.model' => 'nomic-embed-text']);
+    changeEmbeddingModel('nomic-embed-text');
     $this->actingAs(User::factory()->create());
     ArticlePage::capture('https://fieldnotes.example/slow-web', 'The case for a slower web', reembedParagraphs('Every year the median page grows heavier.'));
     ArticlePage::capture('https://bakery.example/sourdough', 'Baking your first sourdough', reembedParagraphs('A sourdough loaf needs only flour, water and salt.'));
 
-    config(['booksmart.search.embeddings.model' => 'mxbai-embed-large']);
+    changeEmbeddingModel('mxbai-embed-large');
     ArticlePage::capture('https://sleep.example/naps', 'In praise of the afternoon nap', reembedParagraphs('A short nap restores attention better than coffee.'));
 
     /** @var list<EmbeddingsPrompt> $reembedded */
@@ -76,7 +86,7 @@ test('after a model change, Search by meaning uses the re-embedded vectors', fun
     ArticlePage::capture('https://fieldnotes.example/slow-web', 'The case for a slower web', reembedParagraphs('Every year the median page grows heavier and the load time longer.'));
     ArticlePage::capture('https://bakery.example/sourdough', 'Baking your first sourdough', reembedParagraphs('A sourdough loaf needs only flour, water and salt.'));
 
-    config(['booksmart.search.embeddings.model' => 'mxbai-embed-large']);
+    changeEmbeddingModel('mxbai-embed-large');
     $this->get(route('search', ['q' => 'make my site quicker']))->assertInertia(fn (Assert $page) => $page->where('results', []));
 
     $this->artisan('booksmart:reembed')->assertSuccessful();
