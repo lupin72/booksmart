@@ -52,13 +52,17 @@ class PluginController extends Controller
         $request->validate([
             'settings' => ['present', 'array'],
             'settings.*' => ['nullable', 'string', 'max:2000'],
+            'remove' => ['sometimes', 'array'],
+            'remove.*' => ['string'],
         ]);
 
         /** @var array<string, string|null> $settings */
         $settings = $request->array('settings');
+        /** @var list<string> $removedSecrets */
+        $removedSecrets = array_values($request->array('remove'));
 
         try {
-            $configure->handle($currentWorkspace->id(), $plugin, $settings);
+            $configure->handle($currentWorkspace->id(), $plugin, $settings, $removedSecrets);
         } catch (PluginNotFound) {
             throw new NotFoundHttpException;
         }

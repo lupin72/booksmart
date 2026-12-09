@@ -148,6 +148,20 @@ export default function Plugins({ plugins }: { plugins: Plugin[] }) {
                                                                 : ''
                                                         }
                                                     />
+                                                    {setting.secret &&
+                                                        setting.configured && (
+                                                            <label className="flex items-center gap-2 text-xs">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    name="remove[]"
+                                                                    value={
+                                                                        setting.key
+                                                                    }
+                                                                />
+                                                                Remove the saved{' '}
+                                                                {setting.label}
+                                                            </label>
+                                                        )}
                                                     {setting.help !== '' && (
                                                         <p className="text-xs text-muted-foreground">
                                                             {setting.help}

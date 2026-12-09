@@ -53,6 +53,19 @@ test('a blank secret keeps the saved one while a blank text setting clears it', 
     );
 });
 
+test('an Owner removes a saved secret, keeping the other settings', function () {
+    $this->actingAs(User::factory()->create());
+    $this->put(route('plugins.settings.update', 'fixture'), ['settings' => ['greeting' => 'Hello', 'token' => PLUGIN_SECRET]]);
+
+    $this->put(route('plugins.settings.update', 'fixture'), ['settings' => ['greeting' => 'Hello', 'token' => ''], 'remove' => ['token']])
+        ->assertSessionHasNoErrors();
+
+    $this->get(route('plugins.index'))->assertInertia(fn (Assert $page) => $page
+        ->where('plugins.0.settings.0.value', 'Hello')
+        ->where('plugins.0.settings.1.configured', false)
+    );
+});
+
 test("each Workspace's Plugin runs with that Workspace's own settings", function () {
     Http::fake(['https://fixture.example/*' => fn () => Http::response('<p>Shared page.</p>', 200, ['Content-Type' => 'text/html'])]);
     DigestAgent::fake(fn () => ['summary' => 'A shared page.', 'key_points' => ['Shared'], 'suggested_tags' => ['shared'], 'content_type' => 'post', 'estimated_minutes' => 1]);
